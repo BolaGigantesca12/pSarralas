@@ -408,6 +408,8 @@ const GunContainer = n => {
         a.push({
             motion: 0,
             position: 0,
+            kick: 0,
+            kickAt: 0,
             isUpdated: true,
             configLoaded: false,
             color: "",
@@ -425,8 +427,16 @@ const GunContainer = n => {
     }
     return {
         getPositions: () => a.map(g => {
-            return g.position;
-        }),
+    if (!g.kick) return 0;
+
+    let u = (performance.now() - g.kickAt) / 150;
+
+    if (u >= 1 || u < 0) return 0;
+
+    let w = 0.7 - 1.7 * u;
+
+    return g.kick * (1 - w * w);
+}),
         getConfig: () => a.map(g => {
             return {
                 color: g.color,
@@ -470,13 +480,18 @@ const GunContainer = n => {
                 physics(instance);
             }
         },
-        fire: (i, power) => {
-            if (a[i].isUpdated) a[i].motion += Math.sqrt(power) / 20;
+                fire: (i, power) => {
+            if (a[i].isUpdated) {
+                a[i].kick = Math.sqrt(power) / 20;
+                a[i].kickAt = performance.now();
+            }
+
             a[i].isUpdated = false;
         },
         length: a.length,
     };
 };
+
 function Status() {
     let statState = "normal",
         statTime = getNow();
