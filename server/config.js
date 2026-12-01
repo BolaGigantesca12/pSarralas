@@ -1,8 +1,8 @@
 module.exports = {
     // Public
     index: "index.html", // Where the main menu is located (in the /public folder).
-    host: "localhost:3000", // Web server domain. If the host is 'localhost:NUMBER', the NUMBER must be the port setting.
-    port: 3000, // Which port to run the web server on.
+     host: process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN || "localhost:3000",// Web server domain. If the host is 'localhost:NUMBER', the NUMBER must be the port setting.
+     port: process.env.PORT || 3000,// Which port to run the web server on.
 
     // Server
     broadcast_divisor: 1, // How often to send entity/camera updates, in ticks. 1 = every tick.
