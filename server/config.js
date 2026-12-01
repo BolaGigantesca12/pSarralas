@@ -1,8 +1,21 @@
+const codespaceName = process.env.CODESPACE_NAME;
+const forwardingDomain = process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN;
+
+function getPublicHost(port) {
+    if (codespaceName && forwardingDomain) {
+        return `${codespaceName}-${port}.${forwardingDomain}`;
+    }
+
+    return `localhost:${port}`;
+}
+
+const mainPort = Number(process.env.PORT) || 3000;
+
 module.exports = {
     // Public
     index: "index.html", // Where the main menu is located (in the /public folder).
-     host: process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN || "localhost:3000",// Web server domain. If the host is 'localhost:NUMBER', the NUMBER must be the port setting.
-     port: process.env.PORT || 3000,// Which port to run the web server on.
+    host: getPublicHost(mainPort),
+    port: mainPort,
 
     // Server
     broadcast_divisor: 1, // How often to send entity/camera updates, in ticks. 1 = every tick.
@@ -49,7 +62,7 @@ module.exports = {
     servers: [
         {
             share_client_server: false,
-            host: "localhost:3001",
+            host: getPublicHost(3001),
             port: 3001,
             id: "la",
 
@@ -84,7 +97,7 @@ module.exports = {
         },
         {
             share_client_server: false,
-            host: "localhost:3002",
+            host: getPublicHost(3002),
             port: 3002,
             id: "lb",
 
@@ -104,7 +117,7 @@ module.exports = {
         },
         {
             share_client_server: false,
-            host: "localhost:3003",
+            host: getPublicHost(3003),
             port: 3003,
             id: "lc",
 
@@ -126,7 +139,7 @@ module.exports = {
                 },
                 server_travel: [
                     {
-                        ip: "localhost:3001", // destination server host, don't add "https://" or any slashes to it
+                        ip: getPublicHost(3001), // destination server host, don't add "https://" or any slashes to it
                         portal_properties: {
                             spawn_chance: 3, // chance for a portal to spawn somewhere in the map each loop iteration (higher = lower chances, lower = higher chance)
                             color: "blue" // portal color
@@ -137,7 +150,7 @@ module.exports = {
         },
         {
             share_client_server: false,
-            host: "localhost:3004",
+            host: getPublicHost(3004),
             port: 3004,
             id: "ld",
 
@@ -158,7 +171,7 @@ module.exports = {
         },
         {
             share_client_server: false,
-            host: "localhost:3101",
+            host: getPublicHost(3101),
             port: 3101,
             id: "lpa",
 

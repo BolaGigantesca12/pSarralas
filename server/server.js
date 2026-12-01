@@ -98,15 +98,28 @@ server = http.createServer((req, res) => {
     ];
     let selectedHeader = null;
 
-    // Set CORS headers if enabled in the configuration or allow only the children servers.
+       // Set CORS headers for trusted origins.
     for (let server of global.servers) {
         if (server.ip !== Config.host && server.ip) {
             let http = server.ip.startsWith("localhost") ? `http://${server.ip}` : `https://${server.ip}`;
             serversIP.push(http);
-        } 
-    };
-    if (Config.allow_ACAO || serversIP.includes(req.headers.origin)) {
-        res.setHeader("Access-Control-Allow-Origin", "*");
+        }
+    }
+
+    const requestOrigin = req.headers.origin;
+    const frontendOrigin = process.env.FRONTEND_ORIGIN;
+
+    const isAllowedOrigin =
+        Config.allow_ACAO ||
+        serversIP.includes(requestOrigin) ||
+        (frontendOrigin && requestOrigin === frontendOrigin);
+
+    if (isAllowedOrigin) {
+        res.setHeader(
+            "Access-Control-Allow-Origin",
+            Config.allow_ACAO ? "*" : requestOrigin
+        );
+        res.setHeader("Vary", "Origin");
         res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
         res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
     }
