@@ -933,8 +933,14 @@ const convert = {
         }
         if (indices.label) {
             gui.type = get.next();
+            const previousColor = gui.color;
             gui.color = decodeColor(get.next());
             gui.playerid = get.next();
+            if (gui.color !== previousColor) {
+                for (const upgrade of gui.upgrades) {
+                    if (upgrade[2]?.index) upgrade[2] = util.requestEntityImage(upgrade[2].index, gui.color);
+                }
+            }
         }
         if (indices.score) {
             let score = JSON.parse(get.next());
