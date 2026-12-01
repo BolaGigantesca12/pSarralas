@@ -1,6 +1,6 @@
 import { util } from "./util.js";
 import { global } from "./global.js";
-import { config } from "./config.js";
+import { config, API_BASE } from "./config.js";
 import { Canvas } from "./canvas.js";
 import { color as colors } from "./color.js";
 import { gameDraw } from "./gameDraw.js";
@@ -109,7 +109,7 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
         // Set up the socket
         global.loadServerSelector(false, "Loading..."); // The code is at ./serverSelectorHandler.js
 
-        fetch("/getServers.json").then(response => response.json()).then(json => {
+        fetch(`${API_BASE}/getServers.json`).then(response => response.json()).then(json => {
             if (localStorage.getItem("optShowLocalhostChecked") === "true") json.unshift({
                 id: json.some(server => server.id === "x") ? "localhost" : "x",
                 ip: "localhost:5000",
@@ -277,7 +277,7 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
             } else throw new Error("Invalid menu tab type.");
         };
         try {
-            fetch("/version").then(json => json.json()).then(ve => {
+            fetch(`${API_BASE}/version`).then(json => json.json()).then(ve => {
                 global.version = ve.ver;
                 if (ve.dev_build) {
                     global.dev_build = true;
@@ -286,7 +286,7 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
                 // Addon info handler
                 let keyValue = localStorage.getItem("playerKeyInputValue");
                 (async function() {
-                    let A_response = await fetch(`/api/getAddonAuthors?token=${keyValue}`);
+                    let A_response = await fetch(`${API_BASE}/api/getAddonAuthors?token=${keyValue}`);
                     let A_data = await A_response.json().catch(() => false);
                     if (A_data && Array.isArray(A_data)) initalizeAddonAuthors(A_data);
                 })();

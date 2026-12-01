@@ -1,5 +1,6 @@
 import { global } from "./global.js";
 import { translateServerMessage } from "./keybinds.js";
+export const API_BASE = "https://super-space-pancake-4jvjxwrxq5x7fqrw9-3000.app.github.dev";
 const config = {
     graphical: {
         borderChunk: 6,
@@ -60,7 +61,7 @@ const config = {
         dmcaMode: false,
     }
 };
-export { config }
+export { config };
 
 // globals.
 function createMessage(con, dur = 10_000, JSONMessage = false) {
