@@ -2026,7 +2026,7 @@ Class.arenaCloser = {
                 WIDTH: 10
             },
             PROPERTIES: {
-                SHOOT_SETTINGS: combineStats([g.basic, {reload: 0.8, recoil: 0.25, health: 1e3, damage: 1e3, size: 1.1, pen: 1e3, speed: 4.2, maxSpeed: 2, range: 1.8, density: 4, spray: 0.25}]),
+                SHOOT_SETTINGS: combineStats([g.basic, {reload: 0.8, recoil: 0.25, health: 1e3, damage: 1e3, size: 1.1, pen: 1e3, speed: 3.8, maxSpeed: 2, shudder: 2.2, range: 1.8, density: 4, spray: 0.25}]),
                 TYPE: "bullet",
             }
         }
