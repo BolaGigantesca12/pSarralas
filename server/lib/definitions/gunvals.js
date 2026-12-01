@@ -609,7 +609,7 @@ module.exports = {
         health: 2,
         damage: 0.9,
         pen: 1.2,
-        speed: 0.5,
+        speed: 0.9,
         maxSpeed: 0.6,
         density: 2,
         resist: 3
@@ -911,13 +911,14 @@ module.exports = {
         size: 2.5
     },
     machineShot: {
-        reload: 0.3,
+        reload: 0.12,
         recoil: 0.8,
-        shudder: 0.4,
+        shudder: 0.22,
         health: 0.7,
         damage: 0.7,
-        speed: 4.5,
-        maxSpeed: 5.9,
-        spray: 19
+        range: 0.8,
+        speed: 3.2,
+        maxSpeed: 3.5,
+        spray: 23
     }
 };

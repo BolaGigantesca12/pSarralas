@@ -1946,7 +1946,7 @@ Class.antiTankMachineGun = {
         RESIST: 100,
         SPEED: 1.32,
         ACCELERATION: 0.8,
-        HEALTH: 1e99,
+        HEALTH: 1e5,
         DAMAGE: 6,
         PENETRATION: 0.25,
         FOV: 1.35,
@@ -1960,21 +1960,21 @@ Class.antiTankMachineGun = {
         {
             POSITION: { LENGTH: 15, WIDTH: 3.0000001192092896, X: -6.556708751634699e-8, Y: 1.5000000596046434, ANGLE: 0 },
             PROPERTIES: {
-                SHOOT_SETTINGS: combineStats([g.basic, g.op, {reload: 0.5, health: 100, damage: 100, recoil: 0, spray: 0.1, speed: 2, maxSpeed: 2}]),
+                SHOOT_SETTINGS: combineStats([g.basic, g.op, {reload: 1.2, health: 100, damage: 100, recoil: 0, spray: 0.2, speed: 2, maxSpeed: 2}]),
                 TYPE: "bullet"
             }
         },
         {
             POSITION: { LENGTH: 15, WIDTH: 3.0000001192092896, X: -6.556708770004402e-8, Y: -1.5000000596046434, ANGLE: 0 },
             PROPERTIES: {
-                SHOOT_SETTINGS: combineStats([g.basic, g.op, {reload: 0.5, health: 100, damage: 100, recoil: 0, spray: 0.1, speed: 2, maxSpeed: 2}]),
+                SHOOT_SETTINGS: combineStats([g.basic, g.op, {reload: 1.2, health: 100, damage: 100, recoil: 0, spray: 0.2, speed: 2, maxSpeed: 2}]),
                 TYPE: "bullet"
             }
         },
         {
             POSITION: { LENGTH: 17.000000476837158, WIDTH: 3.0000001192092896, X: 0, Y: 0, ANGLE: 0 },
             PROPERTIES: {
-                SHOOT_SETTINGS: combineStats([g.basic, g.op, {reload: 0.5, health: 100, damage: 100, recoil: 0, spray: 0.1, speed: 2, maxSpeed: 2}]),
+                SHOOT_SETTINGS: combineStats([g.basic, g.op, {reload: 1.2, health: 100, damage: 100, recoil: 0, spray: 0.2, speed: 2, maxSpeed: 2}]),
                 TYPE: "bullet"
             }
         },
@@ -2004,16 +2004,15 @@ Class.arenaCloser = {
     LABEL: "Arena Closer",
     DISPLAY_NAME: false,
     DANGER: 10,
-    SIZE: 34,
-    COLOR: "yellow",
-    LAYER: 13,
+    SIZE: 80,
     BODY: {
-        REGEN: 1e5,
-        HEALTH: 1e6,
+        REGEN: 1e4,
+        HEALTH: 1e5,
         DENSITY: 30,
         DAMAGE: 1e5,
         FOV: 10,
-        SPEED: 4
+        SPEED: 4,
+        ACCELERATION: 6
     },
     SKILL: skillSet({rld: 1, dam: 1, pen: 1, str: 1, spd: 1, atk: 1, hlt: 1, shi: 1, rgn: 1, mob: 1}),
     DRAW_HEALTH: false,
@@ -2027,8 +2026,8 @@ Class.arenaCloser = {
                 WIDTH: 10
             },
             PROPERTIES: {
-                SHOOT_SETTINGS: combineStats([g.basic, {reload: 0.8, recoil: 0.25, health: 1e3, damage: 1e3, pen: 1e3, speed: 3, maxSpeed: 1, range: 1.8, density: 4, spray: 0.25}]),
-                TYPE: ["bullet", {LAYER: 12}]
+                SHOOT_SETTINGS: combineStats([g.basic, {reload: 0.8, recoil: 0.25, health: 1e3, damage: 1e3, size: 1.1, pen: 1e3, speed: 4.2, maxSpeed: 2, range: 1.8, density: 4, spray: 0.25}]),
+                TYPE: "bullet",
             }
         }
     ]

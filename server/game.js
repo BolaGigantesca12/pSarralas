@@ -550,20 +550,22 @@ class gameServer {
         this.arenaClosed = true;
         // Wait 5 seconds first, then we actually spawn arena closers
         let spawnTimeout = setTimeout(() => {
-            for (let i = 0; i < 15; i++) {
+            for (let i = 0; i < 20; i++) {
                 // Decide where we are facing
-                let angle = ((Math.PI * 2) / 15) * i;
+                let angle = ((Math.PI * 2) / 20) * i;
                 // Spawn the entity
                 let o = new Entity({
-                    x: (this.room.width / 2 * this.room.xgrid / this.room.width) + (this.room.width / 0.7) * Math.cos(angle),
-                    y: (this.room.width / 2 * this.room.xgrid / this.room.width) + (this.room.width / 0.7) * Math.sin(angle)
+                    x: (this.room.width / 2 * this.room.xgrid / this.room.width) + (this.room.width / 1.5) * Math.cos(angle),
+                    y: (this.room.width / 2 * this.room.xgrid / this.room.width) + (this.room.width / 1.5) * Math.sin(angle)
                 });
 
                 // Define it as arena closer
                 o.define("arenaCloser");
                 o.define({
                     COLOR: "yellow",
-                    SIZE: 68,
+                    SIZE: 80,
+                    SCORE: 0,
+                    LEVEL: 0,
                     ACCEPTS_SCORE: false,
                     AI: {
                         FULL_VIEW: true,
