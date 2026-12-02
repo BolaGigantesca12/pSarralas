@@ -1,6 +1,6 @@
 import { global } from "./global.js";
 import { translateServerMessage } from "./keybinds.js";
-export const API_BASE = "https://super-space-pancake-4jvjxwrxq5x7fqrw9-3000.app.github.dev";
+export const API_BASE = "https://didactic-xylophone-97rxgxqr4xg3pv4v-3000.app.github.dev";
 const config = {
     graphical: {
         borderChunk: 6,
