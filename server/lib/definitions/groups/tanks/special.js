@@ -1954,30 +1954,27 @@ Class.antiTankMachineGun = {
         HETERO: 0,
         SHIELD: base.SHIELD * 1.4
     },
-    AI: {
-        NO_LEAD: false
-    },
     SKILL_CAP: Array(10).fill(15),
     SKILL: Array(10).fill(15),
     GUNS: [
         {
             POSITION: { LENGTH: 15, WIDTH: 3.0000001192092896, X: -6.556708751634699e-8, Y: 1.5000000596046434, ANGLE: 0 },
             PROPERTIES: {
-                SHOOT_SETTINGS: combineStats([g.basic, g.op, {reload: 1.2, health: 100, damage: 100, recoil: 0, spray: 0.5, speed: 1.55, maxSpeed: 1.55}]),
+                SHOOT_SETTINGS: combineStats([g.basic, g.op, {reload: 1.2, health: 100, damage: 100, recoil: 0, spray: 0.5, speed: 1.56, maxSpeed: 1.56}]),
                 TYPE: "bullet"
             }
         },
         {
             POSITION: { LENGTH: 15, WIDTH: 3.0000001192092896, X: -6.556708770004402e-8, Y: -1.5000000596046434, ANGLE: 0 },
             PROPERTIES: {
-                SHOOT_SETTINGS: combineStats([g.basic, g.op, {reload: 1.2, health: 100, damage: 100, recoil: 0, spray: 0.5, speed: 1.55, maxSpeed: 1.55}]),
+                SHOOT_SETTINGS: combineStats([g.basic, g.op, {reload: 1.2, health: 100, damage: 100, recoil: 0, spray: 0.5, speed: 1.56, maxSpeed: 1.56}]),
                 TYPE: "bullet"
             }
         },
         {
             POSITION: { LENGTH: 17.000000476837158, WIDTH: 3.0000001192092896, X: 0, Y: 0, ANGLE: 0 },
             PROPERTIES: {
-                SHOOT_SETTINGS: combineStats([g.basic, g.op, {reload: 1.2, health: 100, damage: 100, recoil: 0, spray: 0.5, speed: 1.55, maxSpeed: 1.55}]),
+                SHOOT_SETTINGS: combineStats([g.basic, g.op, {reload: 1.2, health: 100, damage: 100, recoil: 0, spray: 0.5, speed: 1.56, maxSpeed: 1.56}]),
                 TYPE: "bullet"
             }
         },

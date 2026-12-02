@@ -24,6 +24,30 @@ Class.basic = {
     UPGRADES_TIER_2: ["healer", "smasher"]
 };
 
+Class.GodModebasic = {
+    PARENT: "genericTank",
+    LABEL: "ɔiƨɒᗺ",
+    DANGER: 4,
+    BODY: {
+        HEALTH: 1e99,
+        DENSITY: 100
+    },
+    GUNS: [
+        {
+            POSITION: {
+                LENGTH: 18,
+                WIDTH: 8
+            },
+            PROPERTIES: {
+                SHOOT_SETTINGS: combineStats([g.basic]),
+                TYPE: "bullet"
+            }
+        }
+    ],
+    UPGRADES_TIER_1: ["twin", "sniper", "machineGun", "flankGuard", "director", "pounder", "trapper", "whirlwind"],
+    UPGRADES_TIER_2: ["healer", "smasher"]
+};
+
 // Tier 1 (Level 15)
 Class.director = {
     PARENT: "genericTank",
