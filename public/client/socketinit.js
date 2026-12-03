@@ -1544,6 +1544,7 @@ let incoming = async function(message, socket) {
                         global.chats[data.id].push({
                             text: e.text,
                             id: e.id,
+                            born: Date.now(),
                             alpha: alpha
                         })
                         alpha.set(1);
