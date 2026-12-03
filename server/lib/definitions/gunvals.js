@@ -911,7 +911,7 @@ module.exports = {
         size: 2.5
     },
     machineShot: {
-        reload: 0.12,
+        reload: 0.42,
         recoil: 0.8,
         shudder: 0.22,
         health: 0.7,

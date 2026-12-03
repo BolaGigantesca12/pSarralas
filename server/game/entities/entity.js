@@ -681,9 +681,12 @@ class Entity extends EventEmitter {
         this.recoilMultiplier = this.RECOIL_MULTIPLIER * 1;
     }
 
-    updateBodyInfo() {
-        this.fov = 1 * this.FOV * 275 * Math.sqrt(this.size); 
-    }
+updateBodyInfo() {
+    const level = Math.min(45, this.level);
+    const fovAdjustment = 1 - 0.1 * (1 - level / 45);
+
+    this.fov = this.FOV * 275 * Math.sqrt(this.size) * fovAdjustment;
+}
 
     bindToMaster(position, bond, isInvulnerable) {
         this.bond = bond;

@@ -1956,6 +1956,7 @@ Class.antiTankMachineGun = {
     },
     SKILL_CAP: Array(10).fill(15),
     SKILL: Array(10).fill(15),
+    AI: { AIM_PREDICT: true },
     GUNS: [
         {
             POSITION: { LENGTH: 15, WIDTH: 3.0000001192092896, X: -6.556708751634699e-8, Y: 1.5000000596046434, ANGLE: 0 },

@@ -19,8 +19,8 @@ module.exports = {
 
     // Server
     broadcast_divisor: 1, // How often to send entity/camera updates, in ticks. 1 = every tick.
-    enable_entity_sleep: true, // Still, inert bodies (walls etc.) can skip per-tick work.
-    load_all_mockups: false, // Set to true if you want every mockup to be loaded when the server starts. May noticeably slow down server startup.
+    enable_entity_sleep: false, // Still, inert bodies (walls etc.) can skip per-tick work.
+    load_all_mockups: true, // Set to true if you want every mockup to be loaded when the server starts. May noticeably slow down server startup.
     verbose_logs: false, // Enable detailed startup logs and log speed loop warnings in the terminal.
     visible_list_interval: 50, // How often to update the list of the entities that players can see. Has effects of when entities are activated.
     delta_entities: true, // Send entity updates as created/changed/removed lists instead of a full snapshot every packet.
@@ -72,7 +72,7 @@ module.exports = {
             player_cap: 80,
 
             featured: false,
-            hidden: false,
+            hidden: true,
             private: false,
 
             properties: {
@@ -107,7 +107,7 @@ module.exports = {
             player_cap: 80,
 
             featured: false,
-            hidden: false,
+            hidden: true,
             private: false,
 
             properties: {
@@ -127,7 +127,7 @@ module.exports = {
             player_cap: 80,
 
             featured: false,
-            hidden: false,
+            hidden: true,
             private: false,
 
             properties: {
@@ -160,7 +160,7 @@ module.exports = {
             player_cap: 80,
 
             featured: false,
-            hidden: false,
+            hidden: true,
             private: false,
 
             properties: {
@@ -177,10 +177,10 @@ module.exports = {
 
             region: "Local",
             location: "Localhost",
-            gamemode: ["sandbox"],
-            player_cap: 80,
+            gamemode: ["nexus"],
+            player_cap: 15,
 
-            featured: false,
+            featured: true,
             hidden: false,
             private: false,
 
