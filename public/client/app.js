@@ -2851,6 +2851,13 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
                 motion.set(instance.render.lastRender, instance.render.interval);
             }
             let isize = instance.render.size.get(tick, 1 !== rst);
+            if (rst !== 1) {
+                const previousSize = instance.render.size.D;
+                isize = Math.min(
+                    Math.max(isize, Math.min(previousSize, instance.size)),
+                    Math.max(previousSize, instance.size)
+                );
+            }
             instance.render.x = !config.graphical.interpolation ?
                 motion.predict(instance.render.lastx, instance.x, instance.render.lastvx, instance.vx) :
                 config.graphical.lerpAnimations ?

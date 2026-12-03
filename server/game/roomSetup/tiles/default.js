@@ -2,9 +2,9 @@ let spawnPermanentAntiTankMachineGun = (loc, gameManager) => {
     let o = new Entity(loc);
     o.define("antiTankMachineGun");
     o.define({
-        BODY: { FOV: 20.5 },
+        BODY: { FOV: 6.5 },
         AI: {
-             FULL_VIEW: true,
+             FULL_VIEW: false,
              SKYNET: true,
              BLIND: true,
             },
@@ -14,8 +14,69 @@ let spawnPermanentAntiTankMachineGun = (loc, gameManager) => {
         SKILL_CAP: Array(10).fill(15),
         SKILL: Array(10).fill(15)
     });
-    o.controllers = [new ioTypes.nearestDifferentMaster(o, {}, gameManager)];
-    o.team = TEAM_ROOM;
+    const controller = new ioTypes.nearestDifferentMaster(o, {}, gameManager);
+    const targetMemoryDuration = 4000;
+    let rememberedTarget,
+        occludedAt = null;
+    const isValidTarget = target => target &&
+        target.health?.amount > 0 &&
+        !target.isGhost &&
+        targetableEntities.get(target.id) === target;
+    const clearMemory = () => {
+        rememberedTarget = undefined;
+        occludedAt = null;
+    };
+    const wouldHitWall = controller.wouldHitWall.bind(controller);
+    controller.wouldHitWall = target => {
+        if (target !== rememberedTarget) return wouldHitWall(target);
+        if (!isValidTarget(target)) {
+            if (controller.targetLock === target) controller.targetLock = undefined;
+            clearMemory();
+            return true;
+        }
+        if (!wouldHitWall(target)) {
+            occludedAt = null;
+            return false;
+        }
+        const now = Date.now();
+        if (occludedAt === null) occludedAt = now;
+        if (now - occludedAt >= targetMemoryDuration) {
+            controller.targetLock = undefined;
+            clearMemory();
+            return true;
+        }
+        return false;
+    };
+    const buildList = controller.buildList.bind(controller);
+    controller.buildList = range => {
+        if (rememberedTarget && occludedAt !== null && Date.now() - occludedAt < targetMemoryDuration && isValidTarget(rememberedTarget)) {
+            return [rememberedTarget];
+        }
+        return buildList(range);
+    };
+    const think = controller.think.bind(controller);
+    controller.think = input => {
+        if (rememberedTarget && (
+            !isValidTarget(rememberedTarget) ||
+            (occludedAt !== null && Date.now() - occludedAt >= targetMemoryDuration)
+        )) {
+            if (controller.targetLock === rememberedTarget) {
+                controller.targetLock = undefined;
+                controller.tick = 100;
+            }
+            clearMemory();
+        }
+        const result = think(input);
+        if (!controller.targetLock || (rememberedTarget && controller.targetLock !== rememberedTarget)) {
+            clearMemory();
+        }
+        if (controller.targetLock && !rememberedTarget && isValidTarget(controller.targetLock)) {
+            rememberedTarget = controller.targetLock;
+        }
+        return result;
+    };
+    o.controllers = [controller];
+    o.team = TEAM_ENEMIES;
     o.LEVEL = 0;
     o.color.base = getTeamColor(TEAM_RED);
     o.on("dead", () => spawnPermanentAntiTankMachineGun(loc, gameManager));

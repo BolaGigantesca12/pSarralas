@@ -560,25 +560,76 @@ class io_nearestDifferentMaster extends IO {
             }
         }
         if (this.targetLock != null) {
-            let radial = this.targetLock.velocity,
-                diff = {
-                    x: this.targetLock.x - this.body.x,
-                    y: this.targetLock.y - this.body.y
-                };
-            if (this.tick % 2 === 0) {
-                this.lead = 0;
-                if (!this.body.aiSettings.CHASE) {
-                    let toi = timeOfImpact(diff, radial, tracking);
-                    this.lead = toi;
+            const target = this.targetLock;
+            const radial = target.velocity;
+            const enabled = this.body.aiSettings.AIM_PREDICT ?? global.Config.AI?.AIM_PREDICT ?? false;
+            let predictedX = target.x,
+                predictedY = target.y;
+
+            if (enabled) {
+                let predictionGun;
+                for (const gun of this.body.guns.values()) {
+                    if (!gun.canShoot) continue;
+                    const skill = gun.bulletStats === "master" ? gun.body.skill : gun.bulletStats;
+                    const launchSpeed = gun.settings.speed * global.gameManager.runSpeed * skill.spd;
+                    if (Number.isFinite(launchSpeed) && launchSpeed !== 0) {
+                        predictionGun = gun;
+                        break;
+                    }
                 }
+
+                if (predictionGun) {
+                    const gun = predictionGun;
+                    const skill = gun.bulletStats === "master" ? gun.body.skill : gun.bulletStats;
+                    const firingAngle = gun.angle + this.body.facing;
+                    const launchSpeed = gun.settings.speed * global.gameManager.runSpeed * skill.spd * (gun.negRecoil ? -1 : 1);
+                    let launchX = launchSpeed * Math.cos(firingAngle),
+                        launchY = launchSpeed * Math.sin(firingAngle);
+                    const shooterSpeed = this.body.velocity.length;
+                    if (shooterSpeed && launchSpeed) {
+                        const boost = Math.max(0, (this.body.velocity.x * launchX + this.body.velocity.y * launchY) / shooterSpeed / Math.abs(launchSpeed));
+                        launchX += (shooterSpeed * boost * launchX) / Math.abs(launchSpeed);
+                        launchY += (shooterSpeed * boost * launchY) / Math.abs(launchSpeed);
+                    }
+                    const projectileSpeed = Math.hypot(launchX, launchY);
+
+                    if (Number.isFinite(projectileSpeed) && projectileSpeed > 0) {
+                        const gunLength = gun.length + gun.spawnOffset * gun.width * gun.settings.size / 2;
+                        const mountAngle = gun.direction + firingAngle;
+                        const firingOrigin = {
+                            x: this.body.x + this.body.size * (gun.offset * Math.cos(mountAngle) + gunLength * Math.cos(firingAngle)) - launchX,
+                            y: this.body.y + this.body.size * (gun.offset * Math.sin(mountAngle) + gunLength * Math.sin(firingAngle)) - launchY
+                        };
+                        const diff = { x: target.x - firingOrigin.x, y: target.y - firingOrigin.y };
+
+                        if (this.tick % 2 === 0) {
+                            this.lead = timeOfImpact(diff, radial, projectileSpeed);
+                        }
+                        if (!Number.isFinite(this.lead)) this.lead = 0;
+
+                        predictedX += radial.x * this.lead;
+                        predictedY += radial.y * this.lead;
+                    } else {
+                        this.lead = 0;
+                    }
+                }
+            } else {
+                const diff = { x: target.x - this.body.x, y: target.y - this.body.y };
+                if (this.tick % 2 === 0) {
+                    this.lead = 0;
+                    if (!this.body.aiSettings.CHASE) {
+                        this.lead = timeOfImpact(diff, radial, tracking);
+                    }
+                }
+                if (!Number.isFinite(this.lead)) this.lead = 0;
+                predictedX += this.lead * radial.x;
+                predictedY += this.lead * radial.y;
             }
-            if (!Number.isFinite(this.lead)) {
-                this.lead = 0;
-            }
+
             return {
                 target: {
-                    x: diff.x + this.lead * radial.x,
-                    y: diff.y + this.lead * radial.y
+                    x: predictedX - this.body.x,
+                    y: predictedY - this.body.y
                 },
                 goal: this.mapGoal ? {
                     x: this.targetLock.x,
