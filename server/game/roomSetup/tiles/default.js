@@ -2,7 +2,7 @@ let spawnPermanentAntiTankMachineGun = (loc, gameManager) => {
     let o = new Entity(loc);
     o.define("antiTankMachineGun");
     o.define({
-        BODY: { FOV: 6.5 },
+        BODY: { FOV: 5 },
         AI: {
              FULL_VIEW: false,
              SKYNET: true,
@@ -15,7 +15,7 @@ let spawnPermanentAntiTankMachineGun = (loc, gameManager) => {
         SKILL: Array(10).fill(15)
     });
     const controller = new ioTypes.nearestDifferentMaster(o, {}, gameManager);
-    const targetMemoryDuration = 4000;
+    const targetMemoryDuration = 3000;
     let rememberedTarget,
         occludedAt = null;
     const isValidTarget = target => target &&

@@ -19,24 +19,24 @@ module.exports = {
 
     // Server
     broadcast_divisor: 1, // How often to send entity/camera updates, in ticks. 1 = every tick.
-    enable_entity_sleep: false, // Still, inert bodies (walls etc.) can skip per-tick work.
+    enable_entity_sleep: false, // Inert walls and food can skip per-tick work.
     load_all_mockups: true, // Set to true if you want every mockup to be loaded when the server starts. May noticeably slow down server startup.
     verbose_logs: false, // Enable detailed startup logs and log speed loop warnings in the terminal.
-    visible_list_interval: 50, // How often to update the list of the entities that players can see. Has effects of when entities are activated.
+    visible_list_interval: 50, // How often (in milliseconds) to refresh the list of entities players can see.
     delta_entities: true, // Send entity updates as created/changed/removed lists instead of a full snapshot every packet.
     AI: {
         AIM_PREDICT: true
     },
     per_message_deflate: { // Compress websocket messages, saves a lot of bandwidth on big packets. Replace the object with "false" to disable.
-        threshold: 1024, // Don't bother compressing messages smaller than this.
-        concurrencyLimit: 10, // How many messages can be compressed at once.
+        threshold: 1024, // ws applies this when context takeover is disabled.
+        concurrencyLimit: 10, // Limit concurrent zlib operations.
         zlibDeflateOptions: {
-            level: 1, // 1 (fast) - 9 (small). 3 is plenty for game traffic.
-            memLevel: 2 // 1-9. Higher uses more memory per player for slightly smaller packets.
+            level: 3, // Fastest compression level; favors CPU and latency over packet size.
+            memLevel: 8 // Moderate zlib memory use and compression efficiency.
         }
     },
     max_fov: 25000, // Hard cap for camera FOV sent to clients.
-    view_extra_margin: 10000, // Extra margin beyond the visible viewport.
+    view_extra_margin: 10000, // Extra visibility margin beyond the viewport, in world units.
     editor: true, // Enable the editor at '[host]/ext/editor'.
 
     /* SERVER PROPERTIES INFORMATION - Make sure to change the host, port and id between servers!
