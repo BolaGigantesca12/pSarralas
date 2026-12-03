@@ -3424,6 +3424,14 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
     const CHAT_BUBBLE_OFFSET_Y = -30;
     const CHAT_BUBBLE_SIZE = 1;
     const CHAT_BUBBLE_SIZE_X = 0.9;
+    // Older messages move into their stack position after a new message arrives.
+    const CHAT_MESSAGE_GLIDE_DISTANCE = 26;
+    const CHAT_MESSAGE_GLIDE_DIRECTION = "up";
+    const CHAT_MESSAGE_GLIDE_DURATION_MS = 300;
+    const CHAT_MESSAGE_SPACING = 26;
+    // The player's bubbles move to make room when the chat input opens.
+    const CHAT_INPUT_GLIDE_DISTANCE = 26;
+    const CHAT_INPUT_GLIDE_DIRECTION = "up";
 
     function drawChatMessages(x, y, py, instance, ratio, alpha, isize) {
         if (!global.GUIStatus.renderChatMessages) return;
@@ -3456,11 +3464,17 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
             newest.born = Date.now();
         }
         const now = Date.now();
-        const glideTime = Math.max(0, Math.min(1, (now - newest.born) / 300));
+        const glideTime = CHAT_MESSAGE_GLIDE_DURATION_MS <= 0
+            ? 1
+            : Math.max(0, Math.min(1, (now - newest.born) / CHAT_MESSAGE_GLIDE_DURATION_MS));
         const glide = glideTime * glideTime * (3 - 2 * glideTime);
+        const messageGlideDirection = CHAT_MESSAGE_GLIDE_DIRECTION === "up" ? 1 : -1;
+        const inputGlideDirection = CHAT_INPUT_GLIDE_DIRECTION === "up" ? 1 : -1;
         const radius = isize / 2;
         const above = (2.5 * radius + 10) * ratio;
-        const lift = instance.id === gui.playerid ? global.showChatGlide : 0;
+        const inputGlideOffset = instance.id === gui.playerid
+            ? global.showChatGlide * CHAT_INPUT_GLIDE_DISTANCE * inputGlideDirection
+            : 0;
         const fontSize = 14 * ratio;
         const bubbleHeight = 20 * ratio;
         const bubbleColor = gameDraw.mixColors(
@@ -3478,8 +3492,11 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
 
             const text = censorChat(chat.text, document.getElementById("optNames").value);
             const textWidth = measureText(text, fontSize);
-            const slot = i === orderedMessages.length - 1 ? 0 : orderedMessages.length - 2 - i + glide;
-            const bubbleY = y - above - (slot - lift) * 26 * ratio;
+            const isNewest = i === orderedMessages.length - 1;
+            const stackSlot = isNewest ? 0 : orderedMessages.length - 2 - i;
+            const stackOffset = stackSlot * CHAT_MESSAGE_SPACING;
+            const glideOffset = isNewest ? 0 : glide * CHAT_MESSAGE_GLIDE_DISTANCE * messageGlideDirection;
+            const bubbleY = y - above - (stackOffset + glideOffset + inputGlideOffset) * ratio;
             const textAlpha = valpha * alpha * fade;
 
             const bubbleOffsetY = CHAT_BUBBLE_OFFSET_Y * ratio;
@@ -3875,12 +3892,12 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
         let ping = global.metrics.latency.reduce((b, a) => b + a, 1) / global.metrics.latency.length - 1;
         let xloc = global.player.renderx / 30;
         let yloc = global.player.rendery / 30;
-        let watermarkText = "Open Source Arras";
+        let watermarkText = "arras.io";
         let versionLength = (measureText(global.version ?? "v?", 32)) / 2;
         let length = Math.max(measureText(watermarkText, 32)) / 16;
         let gradientTransition = global.showDebug ? 4.1 : 2;
         let watermarkTextPos1 = Math.round(x + len / gradientTransition) + 0.5;
-        let watermarkColor = gameDraw.getColor({gradient: true, asset: [{color: `${color.blue}`}, {color: `${color.green}`}]}, ctx[2], watermarkTextPos1 - length, length * 0.085, watermarkTextPos1 + length, 0);
+        let watermarkColor = "#ffffff";
         if (global.showDebug) {
             let getRenderingInfo = (data, isTurret) => {
                 isTurret ? global.renderingInfo.turretEntities += data.length : global.renderingInfo.entities += data.length;
@@ -4480,7 +4497,7 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
             global.canvas.chatBox.style.width = (boxLengthHalf * 2 + 0.75 * g) / global.screenWidth * 100 + `%`;
             global.canvas.chatBox.style.height = 0.95 * g + "px";
             global.canvas.chatBox.style.left = (x - boxLengthHalf - 0.75 * g / 2) / global.screenWidth * 100 + `%`;
-            global.canvas.chatBox.style.top =  (y - g * (2.26) - 0.55 * g) / global.screenWidth * window.innerWidth + "px";
+            global.canvas.chatBox.style.top =  (y - g * (2.26) - 1 * g) / global.screenWidth * window.innerWidth + "px";
             // Input
             global.canvas.chatInput.style.opacity = global.showChatGlide;
             global.canvas.chatInput.style["font-size"] = 0.5 * g + "px";
@@ -4488,7 +4505,7 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
             global.canvas.chatInput.style.width = (boxLengthHalf * 2 + 0.35 * g) / global.screenWidth * 100 + `%`;
             global.canvas.chatInput.style.height = 0.95 * g + "px";
             global.canvas.chatInput.style.left = (x - boxLengthHalf - 0.35 * g / 2) / global.screenWidth * 100 + `%`;
-            global.canvas.chatInput.style.top =  (y - g * (2.26) - 0.55 * g) / global.screenWidth * window.innerWidth + "px";
+            global.canvas.chatInput.style.top =  (y - g * (2.26) - 1 * g) / global.screenWidth * window.innerWidth + "px";
             if (global.canvas.chatBox && global.showChatGlide < 0.005 && !global.showChat) chatInput.force(0), global.canvas.chatInput.remove(), global.canvas.chatBox.remove(), global.canvas.chatBox = false;
         }
     }
