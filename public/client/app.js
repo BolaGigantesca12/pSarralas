@@ -3414,61 +3414,91 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
         ctx[2].globalAlpha = 1;
     }
 
+    // Chat-only text offsets are in world units and scale with camera zoom.
+    const CHAT_FONT_OFFSET_X = -1;
+    const CHAT_FONT_OFFSET_Y = -28.5;
+    const CHAT_FONT_STROKE_RATIO = 4.8;
+    // Font and bubble size settings are independent multipliers; offsets use world units.
+    const CHAT_FONT_SIZE_X = 0.9;
+    const CHAT_FONT_SIZE_Y = 0.9;
+    const CHAT_BUBBLE_OFFSET_Y = -30;
+    const CHAT_BUBBLE_SIZE = 1;
+    const CHAT_BUBBLE_SIZE_X = 0.9;
+
     function drawChatMessages(x, y, py, instance, ratio, alpha, isize) {
         if (!global.GUIStatus.renderChatMessages) return;
         if (!(instance.id === gui.playerid) && instance.alpha < 0.25) return;
-        let size = isize * ratio,
-            g = Math.max(20, size);
-
         if (!y) y = instance.id === gui.playerid
-            ? global.player.screeny - 1 * global.showChatGlide * g
+            ? global.player.screeny
             : ratio * instance.render.y - py;
-        //put chat msg above name
         let fade = instance.render.status.getFade();
         fade *= fade;
-        ctx[1].globalAlpha = fade;
 
         x += global.screenWidth / 2;
         y += global.screenHeight / 2;
-        if (instance.id !== gui.playerid && instance.nameplate) y -= 8 * ratio;
         let messages = global.chats[instance.id];
-        if (!messages) return;
-
-        const messageSpacing = 25 * 0.04 * g;
-
-        // Draw all the messages
-        for (let i = 0; i < messages.length; i++) {
-            let chatIndex = messages.length - 1 - i;
-            let chat = messages[chatIndex],
-                text = censorChat(chat.text, document.getElementById("optNames").value),
-                msgLengthHalf = measureText(text, 0.5 * g) / 2,
-                barScale = global.GUIStatus.renderPlayerScores ? 2.66 : 2.26,
-                textScale = global.GUIStatus.renderPlayerScores ? 2.45 : 2.05,
-                valpha = chat.alpha.get();
-
-            if (chat.erased && valpha === 0) {
-                util.remove(global.chats[instance.id], chatIndex); // Remove the chat object
-                messages.sort((a, b) => a.id - b.id); // Sort the messages or else the order will get messed up
-            }
-            if (chat.targetY === undefined) {
-                chat.targetY = i * messageSpacing;
-                chat.currentY = i === 0 ? 0 : (i-1) * messageSpacing;
-            }
-            chat.targetY = i * messageSpacing;
-            const animationSpeed = 10;
-            chat.currentY += (chat.targetY - chat.currentY) * animationSpeed / global.metrics.rendertime;
-            let slideOffset = chat.currentY;
-
-            // Skip rendering if completely faded out
-            if (valpha <= 0) continue;
-
-            ctx[1].globalAlpha = 0.5 * valpha * alpha * alpha * fade;
-            drawBar(x - msgLengthHalf, x + msgLengthHalf, y - g * (instance.id === gui.playerid ? 2.26 : barScale) - slideOffset, 0.75 * g, gameDraw.getColorDark(gameDraw.getColor(instance.color.split(" ")[0])), ctx[1]);
-            ctx[1].globalAlpha = valpha * alpha * fade;
-            config.graphical.fontStrokeRatio *= 1.2;
-            drawText(text, x, y - g * (instance.id === gui.playerid ? 2.05 : textScale) - slideOffset, 0.50 * g, color.guiwhite, "center", false, 1, true, ctx[1]);
-            config.graphical.fontStrokeRatio /= 1.2;
+        if (!messages || messages.length === 0) {
+            return;
         }
+
+        for (let i = messages.length - 1; i >= 0; i--) {
+            if (messages[i].erased && messages[i].alpha.get() === 0) {
+                messages.splice(i, 1);
+            }
+        }
+        if (messages.length === 0) {
+            return;
+        }
+
+        const orderedMessages = messages.slice().sort((a, b) => a.id - b.id);
+        const newest = orderedMessages[orderedMessages.length - 1];
+        if (newest.born === undefined) {
+            newest.born = Date.now();
+        }
+        const now = Date.now();
+        const glideTime = Math.max(0, Math.min(1, (now - newest.born) / 300));
+        const glide = glideTime * glideTime * (3 - 2 * glideTime);
+        const radius = isize / 2;
+        const above = (2.5 * radius + 10) * ratio;
+        const lift = instance.id === gui.playerid ? global.showChatGlide : 0;
+        const fontSize = 14 * ratio;
+        const bubbleHeight = 20 * ratio;
+        const bubbleColor = gameDraw.mixColors(
+            gameDraw.getColor(instance.color.split(" ")[0]),
+            color.black,
+            128 / 255
+        );
+
+        for (let i = orderedMessages.length - 1; i >= 0; i--) {
+            const chat = orderedMessages[i];
+            const valpha = chat.alpha.get();
+            if (valpha <= 0) {
+                continue;
+            }
+
+            const text = censorChat(chat.text, document.getElementById("optNames").value);
+            const textWidth = measureText(text, fontSize);
+            const slot = i === orderedMessages.length - 1 ? 0 : orderedMessages.length - 2 - i + glide;
+            const bubbleY = y - above - (slot - lift) * 26 * ratio;
+            const textAlpha = valpha * alpha * fade;
+
+            const bubbleOffsetY = CHAT_BUBBLE_OFFSET_Y * ratio;
+            const bubbleYPosition = bubbleY + bubbleOffsetY;
+            const bubbleHalfWidth = textWidth / 2 * CHAT_BUBBLE_SIZE * CHAT_BUBBLE_SIZE_X;
+            ctx[1].globalAlpha = 0.6 * textAlpha;
+            drawBar(x - bubbleHalfWidth, x + bubbleHalfWidth, bubbleYPosition, bubbleHeight * CHAT_BUBBLE_SIZE, bubbleColor, ctx[1]);
+            ctx[1].globalAlpha = textAlpha;
+            const drawFontSize = fontSize + config.graphical.fontSizeBoost;
+            // drawText applies a size-dependent -size / 20 horizontal anchor shift.
+            const textX = x + drawFontSize / 20 + CHAT_FONT_OFFSET_X * ratio;
+            const textY = bubbleY + CHAT_FONT_OFFSET_Y * ratio;
+            ctx[1].save();
+            ctx[1].translate(textX, textY);
+            ctx[1].scale(CHAT_FONT_SIZE_X, CHAT_FONT_SIZE_Y);
+            drawText(text, 0, 0, fontSize, color.guiwhite, "center", true, 1, CHAT_FONT_STROKE_RATIO, ctx[1]);
+            ctx[1].restore();
+        }
+        ctx[1].globalAlpha = 1;
     }
 
 
