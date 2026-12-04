@@ -19,6 +19,7 @@ const shapeGeneratorUpgrades = [
 
 Class.genBody = {
     PARENT: "spectator",
+    VOID_WALL_PROTECTED: true,
     BODY: {
         SPEED: 25
     },
