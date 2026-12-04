@@ -1,3 +1,23 @@
+function isVoidWall(entity) {
+    return entity?.type === "wall" &&
+        global.wallTypes?.[entity.walltype - 1]?.class === "voidWall";
+}
+
+function isVoidWallProtected(entity) {
+    if (!entity || entity.type === "aura" || entity.isKeyCommandDot || entity.index === "keyCommandDot") return true;
+    if (entity.type === "tank" && (entity.index === "spectator" || entity.label === "Spectator")) return true;
+
+    // Generator bodies and their attached entities must remain untouched.
+    let current = entity;
+    for (let depth = 0; current && depth < 8; depth++) {
+        const identity = `${current.index ?? ""} ${current.label ?? ""}`;
+        if (/generator/i.test(identity)) return true;
+        if (!current.master || current.master === current) break;
+        current = current.master;
+    }
+    return false;
+}
+
 class gameHandler {
     constructor() {
         this.loopCounter = 0;
@@ -26,12 +46,6 @@ class gameHandler {
         if (instance.tickHandler) instance.tickHandler(instance, instance, other);
         if (other.tickHandler) other.tickHandler(other, other, instance);
 
-        if (instance.settings.no_collisions || 
-            instance.master.master.settings.no_collisions || 
-            other.settings.no_collisions || 
-            other.master.master.settings.no_collisions
-        )  return 0;
-
         // Ghost checks (merged for less code repetition)
         for (const obj of [instance, other]) {
             if (obj.isGhost || obj.isDead()) {
@@ -41,6 +55,20 @@ class gameHandler {
                 return 0;
             }
         }
+
+        // Handle Void Wall before normal collision immunity and wall-vs-wall exits.
+        const voidWall = isVoidWall(instance) ? instance : isVoidWall(other) ? other : null;
+        if (voidWall) {
+            const target = voidWall === instance ? other : instance;
+            if (!isVoidWallProtected(target) && !target.isDead()) target.kill();
+            return 0;
+        }
+
+        if (instance.settings.no_collisions || 
+            instance.master.master.settings.no_collisions || 
+            other.settings.no_collisions || 
+            other.master.master.settings.no_collisions
+        ) return 0;
 
         if (
             (instance.socket?.status?.isAFK || other.socket?.status?.isAFK) &&
