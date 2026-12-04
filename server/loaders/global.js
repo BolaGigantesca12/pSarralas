@@ -706,8 +706,7 @@ global.wallTypes = [
     { class: "teamWall", team: true },
     { class: "baseWall", body: "team", hit: 0.6, bounce: 9.8 },
     { class: "portalWall", body: "pass", portal: true },
-    { class: "checkpointWall", body: "pass", checkpoint: true },
-    { class: "voidWall", hit: 1e99, voidDamage: true }
+    { class: "checkpointWall", body: "pass", checkpoint: true }
 ];
 
 global.becomeBulletChildren = (socket, player, exit, newgui) => {
