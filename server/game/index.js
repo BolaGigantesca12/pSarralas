@@ -71,7 +71,7 @@ class gameHandler {
 
             // Reuse maze-wall collision handling. The Void Wall's 1e99 hit
             // bypasses invulnerability without invoking Entity.kill().
-            mazewallcustomcollide(voidWall, target);
+            mazewallcustomcollide(voidWall, target, true);
             return 0;
         }
 
