@@ -1,3 +1,26 @@
+function isVoidWall(entity) {
+    return entity?.type === "wall" &&
+        global.wallTypes?.[entity.walltype - 1]?.class === "voidWall";
+}
+
+function isVoidWallProtected(entity) {
+    if (!entity || entity.type === "aura" || entity.isKeyCommandDot || entity.index === "keyCommandDot") return true;
+    if (entity.type === "spectator" || entity.index === "spectator" || entity.label === "Spectator") return true;
+
+    // Arena Closers must pass through walls, including Void Walls.
+    if (entity.isArenaCloser || (entity.isArenaCloser !== false && entity.master?.isArenaCloser)) return true;
+
+    // Generator bodies and their attached entities must remain untouched.
+    let current = entity;
+    for (let depth = 0; current && depth < 8; depth++) {
+        const identity = `${current.index ?? ""} ${current.label ?? ""}`;
+        if (/generator/i.test(identity)) return true;
+        if (!current.master || current.master === current) break;
+        current = current.master;
+    }
+    return false;
+}
+
 class gameHandler {
     constructor() {
         this.loopCounter = 0;
@@ -19,18 +42,43 @@ class gameHandler {
         // Fast exit for noclip or ghosts
         if (instance.noclip || other.noclip) return 0;
 
+        // Handle Void Walls before collision hooks and physical wall responses.
+        if (isVoidWall(instance) || isVoidWall(other)) {
+            if (instance.isDead() || other.isDead()) return 0;
+
+            // Do not consume a Void Wall while the player is still placing/drawing it.
+            if (isVoidWall(instance) && isVoidWall(other)) {
+                if (instance.isVoidWallPlacementPending || other.isVoidWallPlacementPending) return 0;
+
+                // The spatial grid uses broad-phase bounds. Confirm the square walls actually touch
+                // before applying the Void Wall vs. Void Wall rule.
+                const halfInstance = instance.size * lazyRealSizes[4] / Math.SQRT2;
+                const halfOther = other.size * lazyRealSizes[4] / Math.SQRT2;
+                const overlapX = halfInstance + halfOther - Math.abs(instance.x - other.x);
+                const overlapY = halfInstance + halfOther - Math.abs(instance.y - other.y);
+                if (overlapX < 0 || overlapY < 0) return 0;
+
+                // When two Void Walls touch, keep the older one and destroy the newer one.
+                const victim = instance.id > other.id ? instance : other;
+                if (!victim.isDead()) victim.kill();
+                return 0;
+            }
+
+            const voidWall = isVoidWall(instance) ? instance : other;
+            const target = voidWall === instance ? other : instance;
+            if (isVoidWallProtected(target) || target.isDead()) return 0;
+
+            // Reuse the normal wall-contact damage path, with Void Wall's extreme hit value.
+            mazewallcustomcollide(voidWall, target);
+            return 0;
+        }
+
         // Emit collision events
         instance.emit("collide", { body: instance, instance, other });
         other.emit("collide", { body: other, instance: other, other: instance });
         // Custom tick handlers for bullet entities
         if (instance.tickHandler) instance.tickHandler(instance, instance, other);
         if (other.tickHandler) other.tickHandler(other, other, instance);
-
-        if (instance.settings.no_collisions || 
-            instance.master.master.settings.no_collisions || 
-            other.settings.no_collisions || 
-            other.master.master.settings.no_collisions
-        )  return 0;
 
         // Ghost checks (merged for less code repetition)
         for (const obj of [instance, other]) {
@@ -41,6 +89,12 @@ class gameHandler {
                 return 0;
             }
         }
+
+        if (instance.settings.no_collisions || 
+            instance.master.master.settings.no_collisions || 
+            other.settings.no_collisions || 
+            other.master.master.settings.no_collisions
+        ) return 0;
 
         if (
             (instance.socket?.status?.isAFK || other.socket?.status?.isAFK) &&
