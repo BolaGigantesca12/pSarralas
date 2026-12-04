@@ -7,6 +7,7 @@ function isVoidWallProtected(entity) {
     if (
         !entity ||
         entity.bond ||
+        entity.voidWallProtected === true ||
         entity.type === "aura" ||
         entity.isKeyCommandDot ||
         entity.index === "keyCommandDot" ||
