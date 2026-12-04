@@ -41,14 +41,6 @@ function init() {
     }
     const menuDead = 15, menuStep = 120, menuArm = 22, wallCell = 60, shapeSizes = 5, shapeLimit = 2500;
     const rockSlice = global.wallTypes.length, rockMin = 30, rockMax = 1500;
-    const voidWallIndex = global.wallTypes.findIndex(wall => wall.class === "voidWall");
-    function canUseVoidWall(socket) {
-        return ["menu_youtuber", "menu_special"].includes(socket?.permissions?.class);
-    }
-    function availableWallTypes(socket) {
-        return global.wallTypes.map((wall, index) => index)
-            .filter(index => index !== voidWallIndex || canUseVoidWall(socket));
-    }
     let lastColor = -1, lastDesign = 0, lastWallType = 0;
     Class.keyCommandDot = {
         PARENT: "genericEntity",
@@ -77,7 +69,6 @@ function init() {
     function makeDot(at) {
         let o = new Entity(at);
         o.define("keyCommandDot");
-        o.isKeyCommandDot = true;
         o.team = TEAM_ROOM;
         o.godmode = true;
         return o;
@@ -111,10 +102,6 @@ function init() {
     function endHold(body, key, hold = body.store[key]) {
         if (!hold) return;
         if (body.store[key] === hold) delete body.store[key];
-        if (hold.wall?.isVoidWallPlacementPending) {
-            hold.wall.isVoidWallPlacementPending = false;
-            if (!hold.wall.isGhost) hold.wall.wake();
-        }
         if (hold.dot && !hold.dot.isGhost) {
             hold.dot.godmode = false;
             hold.dot.kill();
@@ -221,18 +208,13 @@ function init() {
     function wallSize(half) {
         return (half - 1.5) * Math.SQRT2 / lazyRealSizes[4];
     }
-    function makeWall(at, half, type, socket, isPlacement = false) {
-        if (type === voidWallIndex && !canUseVoidWall(socket)) return null;
+    function makeWall(at, half, type) {
         let o = new Entity(at);
         o.define((global.wallTypes[type] ?? global.wallTypes[0]).class);
         o.SIZE = wallSize(half);
         o.coreSize = o.SIZE;
         o.team = TEAM_ENEMIES;
         o.isWallSpawn = true;
-        if (isPlacement && type === voidWallIndex) {
-            o.isVoidWallPlacementPending = true;
-            o.wake();
-        }
         o.protect();
         o.life();
         makeHitbox(o);
@@ -267,9 +249,9 @@ function init() {
         }
         return found;
     }
-    function retypeWall(o, type, socket) {
+    function retypeWall(o, type) {
         let settings = global.wallTypes[type];
-        if (!settings || (type === voidWallIndex && !canUseVoidWall(socket))) return false;
+        if (!settings) return;
         for (let tur of o.turrets.values()) tur.destroy();
         o.turrets.clear();
         let size = o.SIZE, team = o.team;
@@ -279,15 +261,13 @@ function init() {
         o.team = team;
         if (o.wallColor != null) o.color.base = o.wallColor;
         makeHitbox(o);
-        return true;
     }
     function hideByMenu(o, hide) {
         o.hiddenByMenu = hide;
         o.intangibility = hide;
         o.alpha = hide ? 0 : 1;
     }
-    function menuWallType(hold, type, room, socket) {
-        if (type === voidWallIndex && !canUseVoidWall(socket)) return false;
+    function menuWallType(hold, type, room) {
         if (type === rockSlice) {
             if (!hold.rock) hold.rock = makeRock({ x: hold.wall.x, y: hold.wall.y }, Math.max(rockMin, wallHalf(hold.wall)));
             else hideByMenu(hold.rock, false);
@@ -297,14 +277,12 @@ function init() {
         if (!hold.wall) {
             let r = hold.rock, n = Math.max(1, Math.round(r.size * 2 / wallCell)), left = -room.width / 2, top = -room.height / 2,
                 cx = Math.round((r.x - left) / wallCell - n / 2), cy = Math.round((r.y - top) / wallCell - n / 2);
-            hold.wall = makeWall({ x: left + (cx + n / 2) * wallCell, y: top + (cy + n / 2) * wallCell }, n * wallCell / 2, type, socket);
-            if (!hold.wall) return false;
+            hold.wall = makeWall({ x: left + (cx + n / 2) * wallCell, y: top + (cy + n / 2) * wallCell }, n * wallCell / 2, type);
         } else {
             hideByMenu(hold.wall, false);
-            if (!retypeWall(hold.wall, type, socket)) return false;
+            retypeWall(hold.wall, type);
         }
         if (hold.rock) hideByMenu(hold.rock, true);
-        return true;
     }
     function makeHelpList(command, showPrefix = true) {
         let name = command.name;
@@ -575,15 +553,13 @@ function init() {
             //description: "Spawns wall at your cursor",
             keys: [[["KEY_SPECIAL_WALL", "X"]]],
             permissionLevel: 1,
-            run: ({ socket, player, gameManager }) => {
+            run: ({ player, gameManager }) => {
                 if (player.body.store.wallCMD) return;
                 player.body.store.wallCMD = {};
                 let at = target(player);
                 let old = wallAt(at);
                 if (old) return old.kill();
-                let wallType = lastWallType;
-                if (wallType === voidWallIndex && !canUseVoidWall(socket)) wallType = 0;
-                if (wallType === rockSlice) {
+                if (lastWallType === rockSlice) {
                     let hold = { owner: player, rock: makeRock(at, rockMin) };
                     everyTick(player.body, "wallCMD", hold, () => {
                         if (hold.rock.isGhost || hold.rock.isDead()) return false;
@@ -594,8 +570,7 @@ function init() {
                 }
                 let left = -gameManager.room.width / 2, top = -gameManager.room.height / 2;
                 let cx = Math.floor((at.x - left) / wallCell), cy = Math.floor((at.y - top) / wallCell);
-                let hold = { owner: player, n: 1, wall: makeWall({ x: left + (cx + 0.5) * wallCell, y: top + (cy + 0.5) * wallCell }, wallCell / 2, wallType, socket, true) };
-                if (!hold.wall) return;
+                let hold = { owner: player, n: 1, wall: makeWall({ x: left + (cx + 0.5) * wallCell, y: top + (cy + 0.5) * wallCell }, wallCell / 2, lastWallType) };
                 everyTick(player.body, "wallCMD", hold, () => {
                     if (hold.wall.isGhost || hold.wall.isDead()) return false;
                     let t = target(player);
@@ -630,10 +605,6 @@ function init() {
                     } else {
                         hold.wall = o;
                         hold.base = hold.now = Math.max(0, (o.walltype ?? 1) - 1);
-                        if (!availableWallTypes(socket).includes(hold.base)) {
-                            socket.talk("m", 3_000, "You do not have access to this wall type.");
-                            return;
-                        }
                     }
                 } else {
                     hold.base = hold.now = designOfEntity(o);
@@ -648,16 +619,11 @@ function init() {
                     if (!shown || shown.isGhost || shown.isDead()) return false;
                     let t = target(player);
                     if (hold.walls) {
-                        let dx = t.x - hold.x, dy = t.y - hold.y;
-                        let wallTypes = availableWallTypes(socket);
-                        let slices = wallTypes.length + 1;
-                        let slot = dx * dx + dy * dy < menuDead * menuDead
-                            ? (hold.base === rockSlice ? wallTypes.length : wallTypes.indexOf(hold.base))
-                            : Math.min(slices - 1, Math.floor(clockwise(dx, dy) / (360 / slices)));
-                        let type = slot === wallTypes.length ? rockSlice : wallTypes[slot];
-                        if (type == null || type === hold.now) return;
-                        if (!menuWallType(hold, type, gameManager.room, socket)) return;
+                        let dx = t.x - hold.x, dy = t.y - hold.y, slices = rockSlice + 1;
+                        let type = dx * dx + dy * dy < menuDead * menuDead ? hold.base : Math.min(slices - 1, Math.floor(clockwise(dx, dy) / (360 / slices)));
+                        if (type === hold.now) return;
                         hold.now = lastWallType = type;
+                        menuWallType(hold, type, gameManager.room);
                         return;
                     }
                     let d = designAt(hold, t);
