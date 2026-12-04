@@ -15,21 +15,9 @@ function isVoidWallProtected(entity) {
         entity.label === "Spectator"
     ) return true;
 
-    // Protect the generator itself, but not its independently spawned entities.
+    // Keep generator bodies alive; their independent spawned entities are not protected.
     const identity = `${entity.index ?? ""} ${entity.label ?? ""}`;
     return /generator/i.test(identity);
-}
-
-function isArenaCloserEntity(entity) {
-    return !!(
-        entity &&
-        (
-            entity.isArenaCloser ||
-            entity.ac ||
-            entity.master?.isArenaCloser ||
-            entity.master?.ac
-        )
-    );
 }
 
 class gameHandler {
@@ -79,14 +67,8 @@ class gameHandler {
             const target = voidWall === instance ? other : instance;
             if (target.isDead() || isVoidWallProtected(target)) return 0;
 
-            // Arena Closers survive, but the Void Wall must physically block them.
-            if (isArenaCloserEntity(target)) {
-                mazewallcustomcollide(voidWall, target, { ignoreAc: true, noDamage: true });
-                return 0;
-            }
-
             // Kill-on-touch behavior, matching the Kill key command.
-            if (!target.bond) target.kill();
+            target.kill();
             return 0;
         }
 
