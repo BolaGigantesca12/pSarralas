@@ -15,9 +15,7 @@ function isVoidWallProtected(entity) {
         entity.label === "Spectator"
     ) return true;
 
-    // Keep generator bodies alive; their independent spawned entities are not protected.
-    const identity = `${entity.index ?? ""} ${entity.label ?? ""}`;
-    return /generator/i.test(identity);
+    return false;
 }
 
 class gameHandler {
@@ -59,7 +57,11 @@ class gameHandler {
 
                 // When two Void Walls touch, keep the older one and destroy the newer one.
                 const victim = instance.id > other.id ? instance : other;
-                if (!victim.isDead()) victim.kill();
+                if (!victim.isDead()) {
+                    victim.invuln = false;
+                    victim.godmode = false;
+                    victim.health.amount = -100;
+                }
                 return 0;
             }
 
@@ -67,8 +69,9 @@ class gameHandler {
             const target = voidWall === instance ? other : instance;
             if (target.isDead() || isVoidWallProtected(target)) return 0;
 
-            // Kill-on-touch behavior, matching the Kill key command.
-            target.kill();
+            // Reuse maze-wall collision handling. The Void Wall's 1e99 hit
+            // bypasses invulnerability, while the wall rules skip intangible targets.
+            mazewallcustomcollide(voidWall, target);
             return 0;
         }
 
