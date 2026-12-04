@@ -791,7 +791,7 @@ function mazewallcustomcollide(wall, bounce) {
     if (rule.view) t.view = Math.max(t.view, rule.view);
     if (rule.paint) paintBody(bounce, wall.color.base);
     if (rule.team && bounce.team !== wall.team && (tank || (wall.team !== TEAM_ENEMIES && wall.team !== TEAM_ROOM))) bounce.team = wall.team;
-    if (rule.hit && !spared) wallHurt(bounce, rule.hit);
+    if (rule.hit && (!spared || rule.voidDamage)) wallHurt(bounce, rule.hit);
     if (rule.heal) wallHeal(bounce, rule.heal);
     if (rule.bounce) wallThrow(bounce, nx, ny, rule.bounce, tank);
 }
