@@ -248,3 +248,9 @@ Class.checkpointWall = {
         }
     ]
 };
+Class.voidWall = {
+    PARENT: "wall",
+    LABEL: "Void Wall",
+    COLOR: "pureBlack",
+    WALL_TYPE: 20
+};
