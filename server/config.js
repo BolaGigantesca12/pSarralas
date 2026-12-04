@@ -22,7 +22,7 @@ module.exports = {
     enable_entity_sleep: false, // Inert walls and food can skip per-tick work.
     load_all_mockups: true, // Set to true if you want every mockup to be loaded when the server starts. May noticeably slow down server startup.
     verbose_logs: false, // Enable detailed startup logs and log speed loop warnings in the terminal.
-    visible_list_interval: 50, // How often (in milliseconds) to refresh the list of entities players can see.
+    visible_list_interval: 250, // How often (in milliseconds) to refresh the list of entities players can see.
     delta_entities: true, // Send entity updates as created/changed/removed lists instead of a full snapshot every packet.
     AI: {
         AIM_PREDICT: true
@@ -32,7 +32,7 @@ module.exports = {
         concurrencyLimit: 10, // Limit concurrent zlib operations.
         zlibDeflateOptions: {
             level: 3, // Fastest compression level; favors CPU and latency over packet size.
-            memLevel: 8 // Moderate zlib memory use and compression efficiency.
+            memLevel: 5 // Moderate zlib memory use and compression efficiency.
         }
     },
     max_fov: 25000, // Hard cap for camera FOV sent to clients.
