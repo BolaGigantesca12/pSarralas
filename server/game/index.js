@@ -7,6 +7,9 @@ function isVoidWallProtected(entity) {
     if (!entity || entity.type === "aura" || entity.isKeyCommandDot || entity.index === "keyCommandDot") return true;
     if (entity.type === "spectator" || entity.index === "spectator" || entity.label === "Spectator") return true;
 
+    // Arena Closers must pass through walls, including Void Walls.
+    if (entity.isArenaCloser || (entity.isArenaCloser !== false && entity.master?.isArenaCloser)) return true;
+
     // Generator bodies and their attached entities must remain untouched.
     let current = entity;
     for (let depth = 0; current && depth < 8; depth++) {
@@ -39,6 +42,23 @@ class gameHandler {
         // Fast exit for noclip or ghosts
         if (instance.noclip || other.noclip) return 0;
 
+        // Handle Void Walls before collision hooks and physical wall responses.
+        if (isVoidWall(instance) || isVoidWall(other)) {
+            if (instance.isDead() || other.isDead()) return 0;
+
+            // When two Void Walls meet, keep the older one and destroy the newer one.
+            if (isVoidWall(instance) && isVoidWall(other)) {
+                const victim = instance.id > other.id ? instance : other;
+                if (!victim.isDead()) victim.kill();
+                return 0;
+            }
+
+            const voidWall = isVoidWall(instance) ? instance : other;
+            const target = voidWall === instance ? other : instance;
+            if (!isVoidWallProtected(target) && !target.isDead()) target.kill();
+            return 0;
+        }
+
         // Emit collision events
         instance.emit("collide", { body: instance, instance, other });
         other.emit("collide", { body: other, instance: other, other: instance });
@@ -54,14 +74,6 @@ class gameHandler {
                 }
                 return 0;
             }
-        }
-
-        // Handle Void Wall before normal collision immunity and wall-vs-wall exits.
-        const voidWall = isVoidWall(instance) ? instance : isVoidWall(other) ? other : null;
-        if (voidWall) {
-            const target = voidWall === instance ? other : instance;
-            if (!isVoidWallProtected(target) && !target.isDead()) target.kill();
-            return 0;
         }
 
         if (instance.settings.no_collisions || 
