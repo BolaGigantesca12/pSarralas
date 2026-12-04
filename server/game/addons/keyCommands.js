@@ -98,6 +98,10 @@ function init() {
         let hold = body.store[key];
         if (!hold) return;
         delete body.store[key];
+        if (hold.wall?.isVoidWallPlacementPending) {
+            hold.wall.isVoidWallPlacementPending = false;
+            if (!hold.wall.isGhost) hold.wall.wake();
+        }
         if (hold.dot && !hold.dot.isGhost) {
             hold.dot.godmode = false;
             hold.dot.kill();
@@ -204,7 +208,7 @@ function init() {
     function wallSize(half) {
         return (half - 1.5) * Math.SQRT2 / lazyRealSizes[4];
     }
-    function makeWall(at, half, type, socket) {
+    function makeWall(at, half, type, socket, isPlacement = false) {
         if (type === voidWallIndex && !canUseVoidWall(socket)) return null;
         let o = new Entity(at);
         o.define((global.wallTypes[type] ?? global.wallTypes[0]).class);
@@ -212,6 +216,10 @@ function init() {
         o.coreSize = o.SIZE;
         o.team = TEAM_ENEMIES;
         o.isWallSpawn = true;
+        if (isPlacement && type === voidWallIndex) {
+            o.isVoidWallPlacementPending = true;
+            o.wake();
+        }
         o.protect();
         o.life();
         makeHitbox(o);
@@ -573,7 +581,7 @@ function init() {
                 }
                 let left = -gameManager.room.width / 2, top = -gameManager.room.height / 2;
                 let cx = Math.floor((at.x - left) / wallCell), cy = Math.floor((at.y - top) / wallCell);
-                let hold = { n: 1, wall: makeWall({ x: left + (cx + 0.5) * wallCell, y: top + (cy + 0.5) * wallCell }, wallCell / 2, wallType, socket) };
+                let hold = { n: 1, wall: makeWall({ x: left + (cx + 0.5) * wallCell, y: top + (cy + 0.5) * wallCell }, wallCell / 2, wallType, socket, true) };
                 if (!hold.wall) return;
                 everyTick(player.body, "wallCMD", hold, () => {
                     if (hold.wall.isGhost || hold.wall.isDead()) return false;
