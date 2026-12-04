@@ -55,7 +55,10 @@ class gameHandler {
 
             const voidWall = isVoidWall(instance) ? instance : other;
             const target = voidWall === instance ? other : instance;
-            if (!isVoidWallProtected(target) && !target.isDead()) target.kill();
+            if (isVoidWallProtected(target) || target.isDead()) return 0;
+
+            // Reuse the normal wall-contact damage path, with Void Wall's extreme hit value.
+            mazewallcustomcollide(voidWall, target);
             return 0;
         }
 
