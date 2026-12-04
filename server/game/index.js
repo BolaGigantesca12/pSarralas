@@ -4,21 +4,32 @@ function isVoidWall(entity) {
 }
 
 function isVoidWallProtected(entity) {
-    if (!entity || entity.type === "aura" || entity.isKeyCommandDot || entity.index === "keyCommandDot") return true;
-    if (entity.type === "spectator" || entity.index === "spectator" || entity.label === "Spectator") return true;
+    if (
+        !entity ||
+        entity.bond ||
+        entity.type === "aura" ||
+        entity.isKeyCommandDot ||
+        entity.index === "keyCommandDot" ||
+        entity.type === "spectator" ||
+        entity.index === "spectator" ||
+        entity.label === "Spectator"
+    ) return true;
 
-    // Arena Closers must pass through walls, including Void Walls.
-    if (entity.isArenaCloser || (entity.isArenaCloser !== false && entity.master?.isArenaCloser)) return true;
+    // Protect the generator itself, but not its independently spawned entities.
+    const identity = `${entity.index ?? ""} ${entity.label ?? ""}`;
+    return /generator/i.test(identity);
+}
 
-    // Generator bodies and their attached entities must remain untouched.
-    let current = entity;
-    for (let depth = 0; current && depth < 8; depth++) {
-        const identity = `${current.index ?? ""} ${current.label ?? ""}`;
-        if (/generator/i.test(identity)) return true;
-        if (!current.master || current.master === current) break;
-        current = current.master;
-    }
-    return false;
+function isArenaCloserEntity(entity) {
+    return !!(
+        entity &&
+        (
+            entity.isArenaCloser ||
+            entity.ac ||
+            entity.master?.isArenaCloser ||
+            entity.master?.ac
+        )
+    );
 }
 
 class gameHandler {
@@ -66,10 +77,16 @@ class gameHandler {
 
             const voidWall = isVoidWall(instance) ? instance : other;
             const target = voidWall === instance ? other : instance;
-            if (isVoidWallProtected(target) || target.isDead()) return 0;
+            if (target.isDead() || isVoidWallProtected(target)) return 0;
 
-            // Reuse the normal wall-contact damage path, with Void Wall's extreme hit value.
-            mazewallcustomcollide(voidWall, target);
+            // Arena Closers survive, but the Void Wall must physically block them.
+            if (isArenaCloserEntity(target)) {
+                mazewallcustomcollide(voidWall, target, { ignoreAc: true, noDamage: true });
+                return 0;
+            }
+
+            // Kill-on-touch behavior, matching the Kill key command.
+            if (!target.bond) target.kill();
             return 0;
         }
 
