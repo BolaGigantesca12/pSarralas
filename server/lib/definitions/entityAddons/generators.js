@@ -19,7 +19,6 @@ const shapeGeneratorUpgrades = [
 
 Class.genBody = {
     PARENT: "spectator",
-    VOID_WALL_PROTECTED: true,
     BODY: {
         SPEED: 25
     },
@@ -303,12 +302,7 @@ function makeGenerator(entity, displayEntity, launchSpeed = 1, extraSize = 0, va
                         reload: 6,
                         size: (found.entity.SIZE + extraSize) / 13
                     }]),
-                    TYPE: [entity, {
-                        INDEPENDENT: true,
-                        VARIES_IN_SIZE: variesInSize,
-                        // Generated entities must not inherit wall phasing from their generator master.
-                        ARENA_CLOSER: false
-                    }],
+                    TYPE: [entity, {INDEPENDENT: true, VARIES_IN_SIZE: variesInSize}],
                     NO_LIMITATIONS: true,
                     SPAWN_OFFSET: spawnOffset
                 }
