@@ -15,7 +15,9 @@ function isVoidWallProtected(entity) {
         entity.label === "Spectator"
     ) return true;
 
-    return false;
+    // Protect the generator entity itself by its class index, not its label:
+    // independent offspring can inherit the parent's label prefix.
+    return /Generator$/i.test(entity.index ?? "");
 }
 
 class gameHandler {
