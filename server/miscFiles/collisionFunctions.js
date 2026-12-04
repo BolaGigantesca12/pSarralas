@@ -682,9 +682,8 @@ function roundMeetsWall(wall, o, rule, reach, nx, ny, depth) {
     }
 }
 
-function mazewallcustomcollide(wall, bounce, options = {}) {
-    const { ignoreAc = false, noDamage = false } = options;
-    if (!bounce || (bounce.ac && !ignoreAc) || bounce.passive || bounce.god === true || bounce.store.noWallCollision || wall.intangibility) return;
+function mazewallcustomcollide(wall, bounce) {
+    if (!bounce || bounce.ac || bounce.passive || bounce.god === true || bounce.store.noWallCollision || wall.intangibility) return;
     let rule = global.wallTypes[(wall.walltype ?? 1) - 1] ?? global.wallTypes[0],
         half = wall.size * lazyRealSizes[4] / Math.SQRT2,
         reach = half + wallInset,
@@ -792,7 +791,7 @@ function mazewallcustomcollide(wall, bounce, options = {}) {
     if (rule.view) t.view = Math.max(t.view, rule.view);
     if (rule.paint) paintBody(bounce, wall.color.base);
     if (rule.team && bounce.team !== wall.team && (tank || (wall.team !== TEAM_ENEMIES && wall.team !== TEAM_ROOM))) bounce.team = wall.team;
-    if (!noDamage && rule.hit && (!spared || rule.voidDamage)) wallHurt(bounce, rule.hit);
+    if (rule.hit && (!spared || rule.voidDamage)) wallHurt(bounce, rule.hit);
     if (rule.heal) wallHeal(bounce, rule.heal);
     if (rule.bounce) wallThrow(bounce, nx, ny, rule.bounce, tank);
 }
