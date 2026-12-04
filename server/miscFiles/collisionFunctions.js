@@ -682,8 +682,8 @@ function roundMeetsWall(wall, o, rule, reach, nx, ny, depth) {
     }
 }
 
-function mazewallcustomcollide(wall, bounce) {
-    if (!bounce || bounce.ac || bounce.passive || bounce.god === true || bounce.store.noWallCollision || wall.intangibility) return;
+function mazewallcustomcollide(wall, bounce, voidWallDamage = false) {
+    if (!bounce || (!voidWallDamage && (bounce.ac || bounce.passive || bounce.god === true || bounce.store.noWallCollision)) || wall.intangibility) return;
     let rule = global.wallTypes[(wall.walltype ?? 1) - 1] ?? global.wallTypes[0],
         half = wall.size * lazyRealSizes[4] / Math.SQRT2,
         reach = half + wallInset,
