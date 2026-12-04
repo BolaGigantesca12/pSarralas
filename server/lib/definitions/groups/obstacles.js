@@ -251,6 +251,6 @@ Class.checkpointWall = {
 Class.voidWall = {
     PARENT: "wall",
     LABEL: "Void Wall",
-    COLOR: "pureBlack",
+    COLOR: "black",
     WALL_TYPE: 20
 };
