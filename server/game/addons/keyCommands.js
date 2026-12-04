@@ -85,19 +85,32 @@ function init() {
     function everyTick(body, key, hold, step) {
         body.store[key] = hold;
         let run = () => {
-            if (body.store[key] !== hold || body.isGhost) {
-                if (hold.dot && !hold.dot.isGhost) hold.dot.kill();
+            // Stop repeating commands as soon as their owner dies, is removed, or respawns.
+            // Wall placement uses the original body to avoid resizing from a replacement body.
+            if (
+                body.store[key] !== hold ||
+                body.isGhost ||
+                body.isDead() ||
+                (hold.owner && hold.owner.body !== body)
+            ) {
+                endHold(body, key, hold);
                 return;
             }
-            if (step(hold) === false) return endHold(body, key);
+            try {
+                if (step(hold) === false) return endHold(body, key, hold);
+            } catch (error) {
+                // An asynchronous key-command error must not take down the game server.
+                console.error(`Key command "${key}" update failed:`, error);
+                endHold(body, key, hold);
+                return;
+            }
             setSyncedTimeout(run, 0);
         };
         setSyncedTimeout(run, 0);
     }
-    function endHold(body, key) {
-        let hold = body.store[key];
+    function endHold(body, key, hold = body.store[key]) {
         if (!hold) return;
-        delete body.store[key];
+        if (body.store[key] === hold) delete body.store[key];
         if (hold.wall?.isVoidWallPlacementPending) {
             hold.wall.isVoidWallPlacementPending = false;
             if (!hold.wall.isGhost) hold.wall.wake();
@@ -571,7 +584,7 @@ function init() {
                 let wallType = lastWallType;
                 if (wallType === voidWallIndex && !canUseVoidWall(socket)) wallType = 0;
                 if (wallType === rockSlice) {
-                    let hold = { rock: makeRock(at, rockMin) };
+                    let hold = { owner: player, rock: makeRock(at, rockMin) };
                     everyTick(player.body, "wallCMD", hold, () => {
                         if (hold.rock.isGhost || hold.rock.isDead()) return false;
                         let t = target(player), s = Math.max(rockMin, Math.min(rockMax, Math.hypot(t.x - hold.rock.x, t.y - hold.rock.y)));
@@ -581,7 +594,7 @@ function init() {
                 }
                 let left = -gameManager.room.width / 2, top = -gameManager.room.height / 2;
                 let cx = Math.floor((at.x - left) / wallCell), cy = Math.floor((at.y - top) / wallCell);
-                let hold = { n: 1, wall: makeWall({ x: left + (cx + 0.5) * wallCell, y: top + (cy + 0.5) * wallCell }, wallCell / 2, wallType, socket, true) };
+                let hold = { owner: player, n: 1, wall: makeWall({ x: left + (cx + 0.5) * wallCell, y: top + (cy + 0.5) * wallCell }, wallCell / 2, wallType, socket, true) };
                 if (!hold.wall) return;
                 everyTick(player.body, "wallCMD", hold, () => {
                     if (hold.wall.isGhost || hold.wall.isDead()) return false;
