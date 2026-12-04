@@ -4049,6 +4049,8 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
         global.clickables.dailyTankUpgrade.hide();
         global.clickables.dailyTankAd.hide();
         if (gui.upgrades.length > 0) {
+            let player = global.entities.find(entity => entity.id === gui.playerid),
+                playerColor = player?.color ?? gui.color;
             let internalSpacing = 15;
             let len = alcoveSize / 2;
             let height = len;
@@ -4084,7 +4086,7 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
                 let upgrade = gui.upgrades[i];
                 let upgradeBranch = upgrade[0];
                 let upgradeBranchLabel = upgrade[1] == "undefined" ? "" : upgrade[1];
-                let model = upgrade[2];
+                let model = playerColor ? { ...upgrade[2], color: playerColor } : upgrade[2];
 
                 // Draw either in the next row or next column
                 if (ticker === global.columnCount || upgradeBranch != lastBranch) {
