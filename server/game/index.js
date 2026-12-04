@@ -46,8 +46,19 @@ class gameHandler {
         if (isVoidWall(instance) || isVoidWall(other)) {
             if (instance.isDead() || other.isDead()) return 0;
 
-            // When two Void Walls meet, keep the older one and destroy the newer one.
+            // Do not consume a Void Wall while the player is still placing/drawing it.
             if (isVoidWall(instance) && isVoidWall(other)) {
+                if (instance.isVoidWallPlacementPending || other.isVoidWallPlacementPending) return 0;
+
+                // The spatial grid uses broad-phase bounds. Confirm the square walls actually touch
+                // before applying the Void Wall vs. Void Wall rule.
+                const halfInstance = instance.size * lazyRealSizes[4] / Math.SQRT2;
+                const halfOther = other.size * lazyRealSizes[4] / Math.SQRT2;
+                const overlapX = halfInstance + halfOther - Math.abs(instance.x - other.x);
+                const overlapY = halfInstance + halfOther - Math.abs(instance.y - other.y);
+                if (overlapX < 0 || overlapY < 0) return 0;
+
+                // When two Void Walls touch, keep the older one and destroy the newer one.
                 const victim = instance.id > other.id ? instance : other;
                 if (!victim.isDead()) victim.kill();
                 return 0;
