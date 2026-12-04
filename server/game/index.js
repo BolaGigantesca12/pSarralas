@@ -5,7 +5,7 @@ function isVoidWall(entity) {
 
 function isVoidWallProtected(entity) {
     if (!entity || entity.type === "aura" || entity.isKeyCommandDot || entity.index === "keyCommandDot") return true;
-    if (entity.type === "tank" && (entity.index === "spectator" || entity.label === "Spectator")) return true;
+    if (entity.type === "spectator" || entity.index === "spectator" || entity.label === "Spectator") return true;
 
     // Generator bodies and their attached entities must remain untouched.
     let current = entity;
