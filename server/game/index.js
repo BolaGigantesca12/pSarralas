@@ -67,10 +67,10 @@ class gameHandler {
 
             const voidWall = isVoidWall(instance) ? instance : other;
             const target = voidWall === instance ? other : instance;
-            if (target.isDead() || isVoidWallProtected(target)) return 0;
+            if (target.isDead() || target.intangibility || isVoidWallProtected(target)) return 0;
 
             // Reuse maze-wall collision handling. The Void Wall's 1e99 hit
-            // bypasses invulnerability, while the wall rules skip intangible targets.
+            // bypasses invulnerability without invoking Entity.kill().
             mazewallcustomcollide(voidWall, target);
             return 0;
         }
