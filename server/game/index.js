@@ -81,7 +81,8 @@ class gameHandler {
                     case 4:
                         switch (wall.walltype) {
                             case 1:
-                                mazewallcollide(wall, entity);
+                                if (wall.isWallSpawn) mazewallcustomcollide(wall, entity);
+                                else mazewallcollide(wall, entity);
                                 break;
                             default:
                                 mazewallcustomcollide(wall, entity);
@@ -236,6 +237,7 @@ class gameHandler {
 
             // Reset collision array once at the beginning
             instance.collisionArray = [];
+            wallTouchTick(instance);
 
             // Handle physics only if not bonded
             if (instance.bond == null) {

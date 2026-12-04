@@ -463,182 +463,337 @@ function mazewallcollide(wall, bounce) {
         return true;
     }
 }
-function mazewallcustomcollide(wall, bounce) {
-    /* By LA3T */
-    if (!bounce || bounce.ac || bounce.passive) return;
-    const canResize = bounce.type === "tank";
-    if (canResize) {
-        if (!bounce.originalSize) {
-            bounce.originalSize = bounce.SIZE;
-        }
-        if (!bounce.originalFov) {
-            bounce.originalFov = bounce.FOV;
-        }
-    }
-    
-    const trueWallSize = wall.size * lazyRealSizes[4] / Math.SQRT2 + 2;
-    const isColliding = !(
-        bounce.x + bounce.size < wall.x - trueWallSize ||
-        bounce.x - bounce.size > wall.x + trueWallSize ||
-        bounce.y + bounce.size < wall.y - trueWallSize ||
-        bounce.y - bounce.size > wall.y + trueWallSize
-    );
-    
+const wallInset = 1.5,
+    wallCrush = 0.01,
+    oneWayPush = 0.9,
+    oneWaySide = 8.5,
+    stickRest = 13 * 0.54 / 0.46,
+    stickSettle = 0.14,
+    portalKeep = 0.8,
+    portalDraw = 0.15,
+    portalCatch = 6.6,
+    portalOut = 1.3,
+    stickLaw = {
+        din: 8.26, pull: 0.86, cap: 1.04, k: 0.12, rest: 16.5, outKeep: 0.403, outTurn: 0.563, turnSpeed: 2.78, drift: 0.2,
+        rp: 0.575, rn: 0.24, rd: 0.219, r0: 10.7, tt: 0.931, tp: 0.713, tn: -0.0225, td: 0.289, t0: 4.24
+    },
+    colorSlots = {
+        teal: 0, legendary: 0, shiny: 1, lime: 1, lightGreen: 1, triangle: 2, orange: 2, neutral: 3, yellow: 3,
+        hexagon: 4, aqua: 4, crasher: 5, pink: 5, egg: 6, circle: 6, veryLightGrey: 6, veryLightGray: 6,
+        wall: 7, lightGrey: 7, lightGray: 7, pureWhite: 8, black: 9, blue: 10, green: 11, red: 12, square: 13, gold: 13,
+        pentagon: 14, purple: 14, magenta: 15, grey: 16, gray: 16, rogue: 17, darkGrey: 17, darkGray: 17, white: 18, pureBlack: 19
+    };
 
-    if (!isColliding) {
-        bounce.touchingSizeWall = false;
-        bounce.touchingFovWall = false;
+function colorSlot(base) {
+    if (typeof base === "number") return base;
+    if (/^-?\d+$/.test(base)) return parseInt(base, 10);
+    return colorSlots[base] ?? base;
+}
+
+function paintBody(o, slot) {
+    if (colorSlot(o.color.base) === colorSlot(slot)) return;
+    let was = o.color.base;
+    o.color.base = slot;
+    if (o.type !== "tank" && o.type !== "miniboss") return;
+    o.paintedColor = true;
+    for (let e of entities.values()) {
+        if (e === o || e.bond || e.isGhost || e.color.base !== was) continue;
+        let wearer = e;
+        while (wearer.master && wearer.master !== wearer && !wearer.isPlayer && !wearer.isBot) wearer = wearer.master;
+        if (wearer === o) e.color.base = slot;
+    }
+}
+
+function wallTouchOf(o) {
+    return o.wallTouch ?? (o.wallTouch = {
+        grow: 0, view: 1, lock: null, lockSeen: false,
+        stickAge: 0, stickHit: false, stickActed: false, stickX: 0, stickY: 0, stickVx: 0, stickVy: 0
+    });
+}
+
+function wallTouchTick(o) {
+    let t = o.wallTouch;
+    if (!t) return;
+    let now = o.wallGrow || 0, gap = t.grow - now;
+    if (gap) {
+        let step = Math.max(Math.abs(gap) * 0.1, 0.1);
+        o.wallGrow = Math.abs(gap) <= step ? t.grow : now + Math.sign(gap) * step;
+    }
+    o.wallView = t.view;
+    t.grow = 0;
+    t.view = 1;
+    if (!t.lockSeen) t.lock = null;
+    t.lockSeen = false;
+    if (!t.stickHit) t.stickAge = 0;
+    t.stickHit = false;
+    t.stickActed = false;
+}
+
+function wallHurt(o, share) {
+    let dmg = o.health.max * share;
+    if (!(dmg > 0)) return;
+    let held = Math.min(Math.max(0, o.shield.amount), dmg);
+    o.shield.amount -= held;
+    o.health.amount -= dmg - held;
+}
+
+function wallHeal(o, share) {
+    let amount = o.health.max * share,
+        give = Math.min(Math.max(0, o.health.max - o.health.amount), amount);
+    o.health.amount += give;
+    if (amount > give && o.shield.max > 0) o.shield.amount = Math.min(o.shield.max, o.shield.amount + amount - give);
+}
+
+function wallThrow(o, nx, ny, speed, tank) {
+    let vn = o.velocity.x * nx + o.velocity.y * ny;
+    if (vn < 0) {
+        o.velocity.x -= nx * vn;
+        o.velocity.y -= ny * vn;
+    }
+    if (!tank) {
+        o.velocity.x += nx * speed;
+        o.velocity.y += ny * speed;
         return;
     }
-    
-    const collisionFaces = [
-        bounce.x < wall.x,
-        bounce.y < wall.y,
-        bounce.x >= wall.x,
-        bounce.y > wall.y
-    ];
-    const extendedOverFaces = [
-        bounce.x < wall.x - trueWallSize,
-        bounce.y < wall.y - trueWallSize,
-        bounce.x > wall.x + trueWallSize,
-        bounce.y > wall.y + trueWallSize
-    ];
-    const wallPushPositions = [
-        { x: wall.x - trueWallSize - bounce.size },
-        { y: wall.y - trueWallSize - bounce.size },
-        { x: wall.x + trueWallSize + bounce.size },
-        { y: wall.y + trueWallSize + bounce.size }
-    ];
-    for (let i = 0; i < 4; i++) {
-        if (!collisionFaces[i] | extendedOverFaces[(i + 3) % 4] | extendedOverFaces[(i + 1) % 4]) continue;
-        bounce.collisionArray.push(wall);
-        switch (wall.walltype) {
-            case 2:
-                if (bounce.health && !bounce.godmode && !bounce.passive && !bounce.isInvulnerable && !bounce.invuln) {
-                    bounce.health.amount -= bounce.health.max * 0.2;
-                    for (let axis in wallPushPositions[i]) {
-                        bounce.velocity[axis] *= -1;
-                    }
-                }
-                break;
-            case 3:
-                if (bounce.health && !bounce.godmode && !bounce.isInvulnerable && !bounce.invuln && bounce.health.amount < bounce.health.max) {
-                    bounce.health.amount = Math.min(bounce.health.amount + bounce.health.max * 0.2, bounce.health.max);
-                }
-                break;
-            case 4:
-                const bounceFactor = 18.5;
-                for (let axis in wallPushPositions[i]) {
-                    if (i === 0 || i === 1) {
-                        bounce.accel[axis] -= bounceFactor;
-                    } else bounce.accel[axis] += bounceFactor;
-                }
-                break;
-            case 5:
-                if (canResize) {
-                    bounce.touchingSizeWall = true;
-                    bounce.SIZE = bounce.originalSize * 2;
-                }
-                break;
-            case 6:
-                if (canResize) {
-                    bounce.touchingSizeWall = true;
-                    if (bounce.SIZE > 5) {
-                        bounce.SIZE = Math.max(bounce.SIZE * 0.95, 5);
-                    }
-                }
-                break;
-            case 7:
-                if (canResize) {
-                    bounce.touchingFovWall = true;
-                    bounce.FOV = bounce.originalFov * 2.5;
-                }
-                break;
-            case 8:
-                for (let axis in wallPushPositions[i]) {
-                }
-                break;
+    let out = o.velocity.x * nx + o.velocity.y * ny;
+    if (out < speed) {
+        o.velocity.x += nx * (speed - out);
+        o.velocity.y += ny * (speed - out);
+    }
+}
+
+function stopInto(o, nx, ny, both) {
+    let vn = o.velocity.x * nx + o.velocity.y * ny;
+    if (both || vn < 0) {
+        o.velocity.x -= nx * vn;
+        o.velocity.y -= ny * vn;
+    }
+}
+
+function stickLawTick(wall, half, o, age) {
+    let law = stickLaw,
+        dx = o.x - wall.x, dy = o.y - wall.y,
+        sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1,
+        ox = dx * sx - half, oy = dy * sy - half,
+        r = o.size, v = o.velocity, a = o.accel;
+    if (ox > 0 && oy > 0) {
+        let dist = Math.hypot(ox, oy);
+        if (!(dist < r) || dist < 1e-9) return;
+        let ux = sx * ox / dist, uy = sy * oy / dist, tx = -uy, ty = ux,
+            bt = v.x * tx + v.y * ty;
+        if (bt < 0) {
+            tx = -tx;
+            ty = -ty;
+            bt = -bt;
         }
-        
-        for (let axis in wallPushPositions[i]) {
-            bounce[axis] = wallPushPositions[i][axis];
-            if (wall.walltype !== 2 && wall.walltype !== 4 && wall.walltype !== 8) {
-                bounce.velocity[axis] = 0;
+        let br = v.x * ux + v.y * uy, dc = r - dist, out = Math.max(br, 0), into = Math.min(br, 0),
+            radial = law.rp * out + law.rn * into + law.rd * (dc - law.r0),
+            round = law.tt * bt + law.tp * out + law.tn * into + law.td * (dc - law.t0) * (bt < law.turnSpeed ? bt / law.turnSpeed : 1);
+        v.x = ux * radial + tx * round;
+        v.y = uy * radial + ty * round;
+        return;
+    }
+    let onX = ox > oy, nx = onX ? sx : 0, ny = onX ? 0 : sy, d = r - (onX ? ox : oy);
+    if (d <= 0) return;
+    let bn = v.x * nx + v.y * ny, tvx = v.x - nx * bn, tvy = v.y - ny * bn, an = a.x * nx + a.y * ny;
+    if (an < 0 && d > law.din) {
+        a.x -= nx * an;
+        a.y -= ny * an;
+    }
+    if (age === 1) bn -= law.pull;
+    else if (age === 2 && bn < -law.cap) bn = -law.cap;
+    if (age >= 2 && bn > 0) {
+        let along = Math.hypot(tvx, tvy);
+        if (along > 1e-9) {
+            let grow = 1 + law.outTurn * bn * (along < law.turnSpeed ? along / law.turnSpeed : 1) / along;
+            tvx *= grow;
+            tvy *= grow;
+        }
+        bn = law.outKeep * bn - (d < law.rest ? law.k * (law.rest - d) : 0);
+    }
+    if (d > law.rest && an >= 0 && bn < law.drift) bn = law.drift;
+    v.x = tvx + nx * bn;
+    v.y = tvy + ny * bn;
+}
+
+function oneWayOpen(rule, dx, dy, reach, r, o) {
+    let along = dx * rule.ax + dy * rule.ay, side = dx * -rule.ay + dy * rule.ax;
+    if (Math.abs(side) > reach) return false;
+    return along <= reach || (along < reach + r && o.velocity.x * rule.ax + o.velocity.y * rule.ay > 0);
+}
+
+function wallPortal(wall, o, t) {
+    o.velocity.x *= portalKeep;
+    o.velocity.y *= portalKeep;
+    o.x += (wall.x - o.x) * portalDraw;
+    o.y += (wall.y - o.y) * portalDraw;
+    let dx = o.x - wall.x, dy = o.y - wall.y;
+    if (dx * dx + dy * dy > portalCatch * portalCatch) return;
+    let slot = colorSlot(wall.color.base),
+        others = walls.filter(w => w !== wall && !w.isGhost && w.walltype === wall.walltype && colorSlot(w.color.base) === slot);
+    t.lockSeen = true;
+    if (!others.length) {
+        t.lock = wall;
+        if (o.socket) o.sendMessage("There is no portal to travel to.");
+        return;
+    }
+    let dest = ran.choose(others), ux = o.velocity.x, uy = o.velocity.y, length = Math.hypot(ux, uy);
+    if (!(length > 1e-6)) {
+        ux = dx;
+        uy = dy;
+        length = Math.hypot(ux, uy);
+    }
+    if (!(length > 1e-6)) {
+        ux = 1;
+        uy = 0;
+        length = 1;
+    }
+    let out = dest.size * lazyRealSizes[4] / Math.SQRT2 + wallInset + portalOut;
+    o.x = dest.x + ux / length * out;
+    o.y = dest.y + uy / length * out;
+    t.lock = dest;
+    if (o.socket) o.sendMessage("You have traveled through a portal!");
+}
+
+function roundMeetsWall(wall, o, rule, reach, nx, ny, depth) {
+    if (depth <= 0 || rule.round === "pass") return;
+    if (rule.round === "stick") {
+        let want = Math.min(stickRest, o.size + reach);
+        if (depth > want) {
+            o.x += nx * (depth - want) * stickSettle;
+            o.y += ny * (depth - want) * stickSettle;
+        }
+        stopInto(o, nx, ny, true);
+        return;
+    }
+    if (rule.round !== "stop" && rule.round !== "bounce") return o.destroy();
+    o.x += nx * depth;
+    o.y += ny * depth;
+    if (rule.round === "stop") return stopInto(o, nx, ny, false);
+    let vn = o.velocity.x * nx + o.velocity.y * ny;
+    if (vn < 0) {
+        o.velocity.x -= 2 * nx * vn;
+        o.velocity.y -= 2 * ny * vn;
+    }
+    let out = o.velocity.x * nx + o.velocity.y * ny;
+    if (out < rule.bounce) {
+        o.velocity.x += nx * (rule.bounce - out);
+        o.velocity.y += ny * (rule.bounce - out);
+    }
+}
+
+function mazewallcustomcollide(wall, bounce) {
+    if (!bounce || bounce.ac || bounce.passive || bounce.god === true || bounce.store.noWallCollision || wall.intangibility) return;
+    let rule = global.wallTypes[(wall.walltype ?? 1) - 1] ?? global.wallTypes[0],
+        half = wall.size * lazyRealSizes[4] / Math.SQRT2,
+        reach = half + wallInset,
+        r = bounce.size,
+        dx = bounce.x - wall.x,
+        dy = bounce.y - wall.y,
+        ox = Math.abs(dx) - reach,
+        oy = Math.abs(dy) - reach,
+        sx = dx < 0 ? -1 : 1,
+        sy = dy < 0 ? -1 : 1,
+        nx = 0,
+        ny = 0,
+        depth;
+    if (ox > 0 && oy > 0) {
+        let dist = Math.hypot(ox, oy);
+        nx = sx * ox / dist;
+        ny = sy * oy / dist;
+        depth = r - dist;
+    } else if (ox > oy) {
+        nx = sx;
+        depth = r - ox;
+    } else {
+        ny = sy;
+        depth = r - oy;
+    }
+    if (depth <= -1) return;
+    if (!["tank", "miniboss", "food", "crasher", "satellite"].includes(bounce.type)) return roundMeetsWall(wall, bounce, rule, reach, nx, ny, depth);
+    let t = wallTouchOf(bounce),
+        tank = bounce.type === "tank" || bounce.type === "miniboss",
+        spared = bounce.godmode || bounce.invuln || bounce.isInvulnerable,
+        inside = ox <= 0 && oy <= 0,
+        open = false;
+    if (wall === t.lock) t.lockSeen = true;
+    switch (rule.body) {
+        case "pass":
+        case "sticky":
+            open = true;
+            break;
+        case "color":
+            open = colorSlot(bounce.color.base) === colorSlot(wall.color.base);
+            break;
+        case "team":
+            open = bounce.team === wall.team;
+            break;
+        case "oneWay":
+            open = oneWayOpen(rule, dx, dy, reach, r, bounce);
+            break;
+    }
+    if (rule.body === "oneWay" && open) {
+        if (depth <= 0) return;
+        let along = dx * rule.ax + dy * rule.ay,
+            side = dx * -rule.ay + dy * rule.ax,
+            offCentre = Math.abs(along) < half && Math.abs(side) < half && Math.abs(side) - half > Math.abs(along) - half;
+        if (offCentre) {
+            bounce.velocity.x += rule.ax * oneWaySide;
+            bounce.velocity.y += rule.ay * oneWaySide;
+        } else {
+            let a = along + r + half, b = half - along + r, most = Math.min(2 * r, 2 * half);
+            if (a > 0 && b > 0) {
+                let move = oneWayPush * (a < b ? Math.min(a, most) : Math.min(b, most));
+                bounce.x += rule.ax * move;
+                bounce.y += rule.ay * move;
             }
-            return true;
         }
+        stopInto(bounce, -rule.ay, rule.ax, true);
+        if (inside && !spared) wallHurt(bounce, wallCrush);
+        return;
     }
-    const cornerPositions = [
-        { x: wall.x - trueWallSize, y: wall.y - trueWallSize },
-        { x: wall.x + trueWallSize, y: wall.y - trueWallSize },
-        { x: wall.x + trueWallSize, y: wall.y + trueWallSize },
-        { x: wall.x - trueWallSize, y: wall.y + trueWallSize }
-    ];
-    for (let i = 0; i < 4; i++) {
-        if (!collisionFaces[i] | !collisionFaces[(i + 1) % 4] |
-            !extendedOverFaces[i] | !extendedOverFaces[(i + 1) % 4]) continue;
-        const cornerX = cornerPositions[i].x;
-        const cornerY = cornerPositions[i].y;
-        if (Math.hypot(bounce.x - cornerX, bounce.y - cornerY) > bounce.size) continue;
-        bounce.collisionArray.push(wall);
-        
-        const angleFromCornerToBounce = Math.atan2(bounce.y - cornerY, bounce.x - cornerX);
-        switch (wall.walltype) {
-            case 2:
-                if (bounce.health && !bounce.godmode && !bounce.passive && !bounce.isInvulnerable && !bounce.invuln) {
-                    bounce.health.amount -= bounce.health.max * 0.2;
-                }
-                break;
-            case 3:
-                if (bounce.health && !bounce.godmode && !bounce.isInvulnerable && !bounce.invuln && bounce.health.amount < bounce.health.max) {
-                    bounce.health.amount = Math.min(bounce.health.amount + bounce.health.max * 0.2, bounce.health.max);
-                }
-                break;
-            case 4:
-                const bounceFactor = 18.5;
-                const dx = bounce.x - cornerX;
-                const dy = bounce.y - cornerY;
-                const dist = Math.hypot(dx, dy);
-                const nx = dx / dist;
-                const ny = dy / dist;
-                const dot = bounce.accel.x * nx + bounce.accel.y * ny;
-                bounce.accel.x += (bounce.accel.x - 2 * dot * nx) * bounceFactor;
-                bounce.accel.y += (bounce.accel.y - 2 * dot * ny) * bounceFactor;
-                break;
-            case 5:
-                if (canResize) {
-                    bounce.touchingSizeWall = true;
-                    bounce.SIZE = bounce.originalSize * 2;
-                }
-                break;
-            case 6:
-                if (canResize) {
-                    bounce.touchingSizeWall = true;
-                    if (bounce.SIZE > 5) {
-                        bounce.SIZE = Math.max(bounce.SIZE * 0.95, 5);
-                    }
-                }
-                break;
-            case 7:
-                if (canResize) {
-                    bounce.touchingFovWall = true;
-                    bounce.FOV = bounce.originalFov * 2.5;
-                }
-                break;
-            case 8: 
-                for (let axis in cornerPositions[i]) {
-                    if (i == 2) {
-                        bounce.velocity[axis] *= 2.5;
-                    }
-                }
-                break;
+    if (rule.body === "sticky") {
+        if (depth - wallInset <= 0) return;
+        if (!tank) {
+            let want = Math.min(stickRest, r + half);
+            bounce.x += nx * (depth - wallInset - want) * stickSettle;
+            bounce.y += ny * (depth - wallInset - want) * stickSettle;
+            stopInto(bounce, nx, ny, true);
+            return;
         }
-        if (wall.walltype !== 8) {
-            bounce.x = cornerX + bounce.size * Math.cos(angleFromCornerToBounce);
-            bounce.y = cornerY + bounce.size * Math.sin(angleFromCornerToBounce);
-        }
-        return true;
+        t.stickHit = true;
+        if (t.stickActed) return;
+        t.stickActed = true;
+        let age = t.stickAge + 1;
+        if (age > 1 && Math.hypot(bounce.x - t.stickX - t.stickVx, bounce.y - t.stickY - t.stickVy) > 8) age = 1;
+        stickLawTick(wall, half, bounce, age);
+        t.stickAge = age;
+        t.stickX = bounce.x;
+        t.stickY = bounce.y;
+        t.stickVx = bounce.velocity.x + bounce.accel.x;
+        t.stickVy = bounce.velocity.y + bounce.accel.y;
+        return;
     }
+    if (open) {
+        if (rule.portal && inside && wall !== t.lock) wallPortal(wall, bounce, t);
+        else if (rule.checkpoint && bounce.socket && bounce.socket.checkpoint !== wall) {
+            bounce.socket.checkpoint = wall;
+            bounce.sendMessage("Respawn point set.");
+        }
+        return;
+    }
+    if (depth > 0) {
+        bounce.x += nx * depth;
+        bounce.y += ny * depth;
+        stopInto(bounce, nx, ny, false);
+    }
+    if (rule.grow) t.grow += rule.grow;
+    if (rule.view) t.view = Math.max(t.view, rule.view);
+    if (rule.paint) paintBody(bounce, wall.color.base);
+    if (rule.team && bounce.team !== wall.team && (tank || (wall.team !== TEAM_ENEMIES && wall.team !== TEAM_ROOM))) bounce.team = wall.team;
+    if (rule.hit && !spared) wallHurt(bounce, rule.hit);
+    if (rule.heal) wallHeal(bounce, rule.heal);
+    if (rule.bounce) wallThrow(bounce, nx, ny, rule.bounce, tank);
 }
 module.exports = {
     simplecollide,
@@ -648,5 +803,6 @@ module.exports = {
     advancedcollide,
     mooncollide,
     mazewallcollide,
-    mazewallcustomcollide
+    mazewallcustomcollide,
+    wallTouchTick
 };

@@ -5,6 +5,7 @@ const { combineStats } = require("../../lib/definitions/facilitators.js");
 let shapeMockups = new Map();
 let shapeMockupBase = new Map();
 let nextShapeIndex = 10000000;
+
 function shapeMockupIndex(base, shape, shapeNum) {
     base = shapeMockupBase.get(parseInt(base)) || base;
     let key = base + "|" + JSON.stringify(shape) + "|" + (shapeNum || 0);
@@ -685,7 +686,7 @@ updateBodyInfo() {
     const level = Math.min(45, this.level);
     const fovAdjustment = 1 - 0.1 * (1 - level / 45);
 
-    this.fov = this.FOV * 275 * Math.sqrt(this.size) * fovAdjustment;
+    this.fov = this.FOV * 275 * Math.sqrt(this.size) * fovAdjustment * (this.wallView || 1);
 }
 
     bindToMaster(position, bond, isInvulnerable) {
@@ -762,7 +763,8 @@ updateBodyInfo() {
             const wallSize = (global.gameManager.room.width / 32 / 2) * Math.SQRT2 * multiplier;
             levelMultiplier += ((scoreSince45 / 3e6) * wallSize) / Class.genericTank.SIZE / 2;
         }
-        return (this.coreSize || this.SIZE) * this.sizeMultiplier * levelMultiplier;
+        let size = (this.coreSize || this.SIZE) * this.sizeMultiplier * levelMultiplier;
+        return this.wallGrow ? Math.max(size * 0.05, size + this.wallGrow) : size;
     }
     get mass() {
         return this.density * (this.size ** 2 + 1);

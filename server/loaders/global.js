@@ -688,17 +688,25 @@ global.makeHitbox = wall => {
 };
 
 global.wallTypes = [
-    { color: 16, label: "Wall",    alpha: 1, class: "wall" },
-    { color: 12, label: "deadly",  alpha: 1, class: "deadlyWall" },
-    { color: 11, label: "heal",    alpha: 1, class: "healingWall" },
-    { color: 19, label: "bouncy",  alpha: 1, class: "bouncyWall" },
-    { color: 5,  label: "breaker", alpha: 1, class: "breakerWall" },
-    { color: 0,  label: "chunks",  alpha: 1, class: "chunksWall" },
-    { color: 13, label: "optical", alpha: 1, class: "opticalWall" },
-    { color: 17, label: "!up",     alpha: 1, class: "oneWayWallUp" },
-    { color: 17, label: "!down",   alpha: 1, class: "oneWayWallDown" },
-    { color: 17, label: "!left",   alpha: 1, class: "oneWayWallLeft" },
-    { color: 17, label: "!right",  alpha: 1, class: "oneWayWallRight" }
+    { class: "wall" },
+    { class: "deadlyWall", hit: 0.6, bounce: 9.8 },
+    { class: "healingWall", heal: 0.6 },
+    { class: "bouncyWall", bounce: 19.6, round: "bounce" },
+    { class: "breakerWall", grow: 22.5, round: "stop" },
+    { class: "chunksWall", grow: -12 },
+    { class: "opticalWall", view: 2.5 },
+    { class: "oneWayWallUp", body: "oneWay", ax: 0, ay: -1 },
+    { class: "oneWayWallDown", body: "oneWay", ax: 0, ay: 1 },
+    { class: "oneWayWallLeft", body: "oneWay", ax: -1, ay: 0 },
+    { class: "oneWayWallRight", body: "oneWay", ax: 1, ay: 0 },
+    { class: "stickyWall", body: "sticky", round: "stick" },
+    { class: "trickWall", body: "pass", round: "pass" },
+    { class: "paintWall", paint: true, round: "stop" },
+    { class: "filterWall", body: "color" },
+    { class: "teamWall", team: true },
+    { class: "baseWall", body: "team", hit: 0.6, bounce: 9.8 },
+    { class: "portalWall", body: "pass", portal: true },
+    { class: "checkpointWall", body: "pass", checkpoint: true }
 ];
 
 global.becomeBulletChildren = (socket, player, exit, newgui) => {
