@@ -3416,7 +3416,7 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
     const CHAT_FONT_SIZE_Y = 0.9;
     const CHAT_BUBBLE_OFFSET_Y = -30;
     const CHAT_BUBBLE_SIZE = 1;
-    const CHAT_BUBBLE_SIZE_X = 0.95;
+    const CHAT_BUBBLE_SIZE_X = 0.98;
     // Older messages move into their stack position after a new message arrives.
     const CHAT_MESSAGE_GLIDE_DISTANCE = 26;
     const CHAT_MESSAGE_GLIDE_DIRECTION = "up";
