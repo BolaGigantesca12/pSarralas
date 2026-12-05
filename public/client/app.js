@@ -3416,12 +3416,12 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
 
     // Chat-only text offsets are in world units and scale with camera zoom.
     const CHAT_FONT_OFFSET_X = -0.4;
-    const CHAT_FONT_OFFSET_Y = -28.6;
-    const CHAT_FONT_STROKE_RATIO = 4.5;
+    const CHAT_FONT_OFFSET_Y = 0.9;
+    const CHAT_FONT_STROKE_RATIO = 5;
     // Font and bubble size settings are independent multipliers; offsets use world units.
-    const CHAT_FONT_SIZE_X = 0.9;
-    const CHAT_FONT_SIZE_Y = 0.9;
-    const CHAT_BUBBLE_OFFSET_Y = -30;
+    const CHAT_FONT_SIZE_X = 0.92;
+    const CHAT_FONT_SIZE_Y = 0.92;
+    const CHAT_BUBBLE_OFFSET_Y = 0;
     const CHAT_BUBBLE_SIZE = 1;
     const CHAT_BUBBLE_SIZE_X = 0.9;
     // Older messages move into their stack position after a new message arrives.
@@ -3471,7 +3471,7 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
         const messageGlideDirection = CHAT_MESSAGE_GLIDE_DIRECTION === "up" ? 1 : -1;
         const inputGlideDirection = CHAT_INPUT_GLIDE_DIRECTION === "up" ? 1 : -1;
         const radius = isize / 2;
-        const above = (2.5 * radius + 10) * ratio;
+        const above = (5 * radius + 10) * ratio;
         const inputGlideOffset = instance.id === gui.playerid
             ? global.showChatGlide * CHAT_INPUT_GLIDE_DISTANCE * inputGlideDirection
             : 0;
