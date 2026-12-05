@@ -1,6 +1,6 @@
 import { global } from "./global.js";
 import { translateServerMessage } from "./keybinds.js";
-export const API_BASE = "https://psychic-rotary-phone-pj4656g4q5qcr9vg-3000.app.github.dev";
+export const API_BASE = "https://glorious-space-telegram-jj7jxqgxrv6r356vp-3000.app.github.dev";
 const config = {
     graphical: {
         borderChunk: 6,
