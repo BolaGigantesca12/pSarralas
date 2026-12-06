@@ -3415,8 +3415,14 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
     const CHAT_FONT_SIZE_X = 0.92;
     const CHAT_FONT_SIZE_Y = 0.92;
     const CHAT_BUBBLE_OFFSET_Y = 0;
+    const CHAT_BUBBLE_HEIGHT = 20;
     const CHAT_BUBBLE_SIZE = 1;
-    const CHAT_BUBBLE_SIZE_X = 0.9;
+    const CHAT_BUBBLE_SIZE_X = 0.92;
+    function getChatAboveOffset(isize, ratio) {
+        const radius = isize / 2;
+        const above = (5 * radius + 10) * ratio;
+        return above;
+    }
     // Older messages move into their stack position after a new message arrives.
     const CHAT_MESSAGE_GLIDE_DISTANCE = 26;
     const CHAT_MESSAGE_GLIDE_DIRECTION = "up";
@@ -3463,8 +3469,7 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
         const glide = glideTime * glideTime * (3 - 2 * glideTime);
         const messageGlideDirection = CHAT_MESSAGE_GLIDE_DIRECTION === "up" ? 1 : -1;
         const inputGlideDirection = CHAT_INPUT_GLIDE_DIRECTION === "up" ? 1 : -1;
-        const radius = isize / 2;
-        const above = (5 * radius + 10) * ratio;
+        const above = getChatAboveOffset(isize, ratio);
         const inputGlideOffset = instance.id === gui.playerid
             ? global.showChatGlide * CHAT_INPUT_GLIDE_DISTANCE * inputGlideDirection
             : 0;
