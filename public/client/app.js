@@ -3407,10 +3407,10 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
         ctx[2].globalAlpha = 1;
     }
 
-   // Chat-only text offsets are in world units and scale with camera zoom.
+    // Chat-only text offsets are in world units and scale with camera zoom.
     const CHAT_FONT_OFFSET_X = -0.4;
-    const CHAT_FONT_OFFSET_Y = -28.6;
-    const CHAT_FONT_STROKE_RATIO = 4.5;
+    const CHAT_FONT_OFFSET_Y = 0.9;
+    const CHAT_FONT_STROKE_RATIO = 5;
     // Font and bubble size settings are independent multipliers; offsets use world units.
     const CHAT_FONT_SIZE_X = 0.92;
     const CHAT_FONT_SIZE_Y = 0.92;
