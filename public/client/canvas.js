@@ -133,12 +133,11 @@ class Canvas {
         if (!this.chatBox) {
             this.chatBox = document.createElement("div");
             this.chatBox.id = "chatBox";
-            this.chatBox.style.zIndex = 10;
             document.getElementById("gameAreaWrapper").appendChild(this.chatBox);
             // Input
             this.chatInput = document.createElement("input");
             this.chatInput.id = "chatInput";
-            this.chatInput.style.zIndex = 11;
+            this.chatInput.maxLength = 60;
             if (global.mobile) {
                 this.chatInput.setAttribute("enterkeyhint", "send");
                 this.chatInput.setAttribute("autocomplete", "off");

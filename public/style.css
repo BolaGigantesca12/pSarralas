@@ -283,12 +283,12 @@ input.error {
 
 #chatBox {
 	position: absolute;
-	z-index: 1;
+	z-index: 2;
 	width: 300px;
-	height: 30px;
+	height: 20px;
 	top: 60%;
 	left: calc(50% - 149px);
-	border: 3px solid black;
+	border: 2px solid black;
 	border-radius: 100px;
 	color: black;
 	background-color: #FFFFFF;
@@ -301,9 +301,9 @@ input.error {
 }
 #chatInput {
 	position: absolute;
-	z-index: 1;
+	z-index: 2;
 	width: 300px;
-	height: 30px;
+	height: 20px;
 	top: 60%;
 	left: calc(50% - 149px);
 	border: 3px solid transparent;
@@ -311,7 +311,7 @@ input.error {
 	color: black;
 	background-color: transparent;
 	box-sizing: border-box;
-	font: bold 19.7136px / 34.5417px Ubuntu;
+	font: bold 13.7136px / 34.5417px Ubuntu;
 	text-align: left;
 	padding: 10px;
 	margin-top: 5px;

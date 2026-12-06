@@ -3412,11 +3412,11 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
     const CHAT_FONT_OFFSET_Y = -28.6;
     const CHAT_FONT_STROKE_RATIO = 4.5;
     // Font and bubble size settings are independent multipliers; offsets use world units.
-    const CHAT_FONT_SIZE_X = 0.9;
-    const CHAT_FONT_SIZE_Y = 0.9;
-    const CHAT_BUBBLE_OFFSET_Y = -30;
+    const CHAT_FONT_SIZE_X = 0.92;
+    const CHAT_FONT_SIZE_Y = 0.92;
+    const CHAT_BUBBLE_OFFSET_Y = 0;
     const CHAT_BUBBLE_SIZE = 1;
-    const CHAT_BUBBLE_SIZE_X = 0.98;
+    const CHAT_BUBBLE_SIZE_X = 0.9;
     // Older messages move into their stack position after a new message arrives.
     const CHAT_MESSAGE_GLIDE_DISTANCE = 26;
     const CHAT_MESSAGE_GLIDE_DIRECTION = "up";
@@ -3464,12 +3464,12 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
         const messageGlideDirection = CHAT_MESSAGE_GLIDE_DIRECTION === "up" ? 1 : -1;
         const inputGlideDirection = CHAT_INPUT_GLIDE_DIRECTION === "up" ? 1 : -1;
         const radius = isize / 2;
-        const above = (2.5 * radius + 10) * ratio;
+        const above = (5 * radius + 10) * ratio;
         const inputGlideOffset = instance.id === gui.playerid
             ? global.showChatGlide * CHAT_INPUT_GLIDE_DISTANCE * inputGlideDirection
             : 0;
         const fontSize = 14 * ratio;
-        const bubbleHeight = 20 * ratio;
+        const bubbleHeight = CHAT_BUBBLE_HEIGHT * ratio;
         const bubbleColor = gameDraw.mixColors(
             gameDraw.getColor(instance.color.split(" ")[0]),
             color.black,
@@ -4456,12 +4456,11 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
     }; // END OF MOBILE FUNCTIONS
 
     let ichatInput = 0;
+    const chatInputLayout = new WeakMap();
+    const CHAT_INPUT_BUBBLE_GAP = -25;
     function drawChatInput(x, y, instance, ratio, isize) {
         if (global.showChat === 0 || !global.canvas.chatBox) return;
         if (instance.id === gui.playerid) {
-            let size = isize * ratio,
-                g = Math.max(20, size);
-
             if (!global.showChat) {
                 if (ichatInput === 0) chatInput.force(0);
                 if (ichatInput >= 200) return;
@@ -4481,26 +4480,40 @@ const THEME_V1_MAGIC = "\x6a\xba\xda\xb3\xf0";
             global.showChatGlide = global.showChat ? chatInput.get() : 1 - chatInput.get();
             x += global.screenWidth / 2;
             y += global.screenHeight / 2;
-            let boxLengthHalf = (10.49 * g) / 2;
+            const radius = isize / 2;
+            const above = (5 * radius + 10) * ratio;
+            let layout = chatInputLayout.get(global.canvas.chatBox);
+            if (!layout) {
+                layout = {
+                    boxMarginTop: parseFloat(getComputedStyle(global.canvas.chatBox).marginTop),
+                    inputMarginTop: parseFloat(getComputedStyle(global.canvas.chatInput).marginTop),
+                };
+                chatInputLayout.set(global.canvas.chatBox, layout);
+            }
+            const screenToCssScale = window.innerWidth / global.screenWidth;
+            const inputLeft = x * screenToCssScale - 150 * ratio;
+            const inputPosition = (y - above +
+                (CHAT_BUBBLE_HEIGHT / 2 + CHAT_INPUT_BUBBLE_GAP) * ratio) * screenToCssScale;
+            const boxTop = inputPosition - layout.boxMarginTop * ratio;
             global.canvas.chatBox.loadedProperly = true;
             // Box drawing
             global.canvas.chatBox.style.color = color.black;
             global.canvas.chatBox.style.backgroundColor = color.guiwhite;
             global.canvas.chatBox.style.borderColor = color.black;
-            global.canvas.chatBox.style.borderWidth = 0.1 * g + "px";
             global.canvas.chatBox.style.opacity = global.showChatGlide;
-            global.canvas.chatBox.style.width = (boxLengthHalf * 2 + 0.75 * g) / global.screenWidth * 100 + `%`;
-            global.canvas.chatBox.style.height = 0.95 * g + "px";
-            global.canvas.chatBox.style.left = (x - boxLengthHalf - 0.75 * g / 2) / global.screenWidth * 100 + `%`;
-            global.canvas.chatBox.style.top =  (y - g * (2.26) - 1 * g) / global.screenWidth * window.innerWidth + "px";
+            global.canvas.chatBox.style.transformOrigin = "top left";
+            global.canvas.chatBox.style.transform = `scale(${ratio})`;
+            global.canvas.chatBox.style.marginTop = `${layout.boxMarginTop * ratio}px`;
+            global.canvas.chatBox.style.left = `${inputLeft}px`;
+            global.canvas.chatBox.style.top = `${boxTop}px`;
             // Input
             global.canvas.chatInput.style.opacity = global.showChatGlide;
-            global.canvas.chatInput.style["font-size"] = 0.5 * g + "px";
             global.canvas.chatInput.style.color = color.black;
-            global.canvas.chatInput.style.width = (boxLengthHalf * 2 + 0.35 * g) / global.screenWidth * 100 + `%`;
-            global.canvas.chatInput.style.height = 0.95 * g + "px";
-            global.canvas.chatInput.style.left = (x - boxLengthHalf - 0.35 * g / 2) / global.screenWidth * 100 + `%`;
-            global.canvas.chatInput.style.top =  (y - g * (2.26) - 1 * g) / global.screenWidth * window.innerWidth + "px";
+            global.canvas.chatInput.style.transformOrigin = "top left";
+            global.canvas.chatInput.style.transform = `scale(${ratio})`;
+            global.canvas.chatInput.style.marginTop = `${layout.inputMarginTop * ratio}px`;
+            global.canvas.chatInput.style.left = `${inputLeft}px`;
+            global.canvas.chatInput.style.top = `${boxTop + (layout.boxMarginTop - layout.inputMarginTop) * ratio}px`;
             if (global.canvas.chatBox && global.showChatGlide < 0.005 && !global.showChat) chatInput.force(0), global.canvas.chatInput.remove(), global.canvas.chatBox.remove(), global.canvas.chatBox = false;
         }
     }
