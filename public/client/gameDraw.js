@@ -2,6 +2,37 @@ import { config } from "./config.js";
 import { util } from "./util.js";
 import { gui } from "./socketinit.js";
 
+const rainbowStops = [
+    "#FF1000",
+    "#FF9000",
+    "#FFD300",
+    "#00E00B",
+    "#226EF6",
+    "#A913CF"
+];
+
+const rainbowColor = (progress, steps = 48) => {
+    const x = ((progress % 1) + 1) % 1 * rainbowStops.length;
+    const segment = Math.floor(x);
+    const fraction = x - segment;
+
+    const k = Math.floor(Math.floor(fraction * steps) * 256 / steps);
+
+    const a = parseInt(rainbowStops[segment].slice(1), 16);
+    const b = parseInt(rainbowStops[(segment + 1) % rainbowStops.length].slice(1), 16);
+
+    const channel = (shift) =>
+        ((((a >> shift) & 255) * (256 - k) +
+          ((b >> shift) & 255) * k) >> 8);
+
+    const result =
+        (channel(16) << 16) |
+        (channel(8) << 8) |
+        channel(0);
+
+    return "#" + result.toString(16).padStart(6, "0");
+};
+
 var gameDraw = {
     color: null,
     // Color functions
@@ -197,7 +228,7 @@ var gameDraw = {
         lesbian_white = "#FFFFFF",
         lesbian_useSecondSet = five_bars < 2,
 
-        gay_transition = Math.floor((now / 2000) % 1 * 60) / 60,
+        gay_transition = ((now % 60000) / 2000) % 1,
 
         ratio = (Math.sin(now / 2000 * Math.PI)) / 2 + 0.5,
         light_purple = { h: 258 / 360, s: 1, l: 0.84 },
@@ -208,11 +239,11 @@ var gameDraw = {
         trans_white = "#FFFFFF";
 
         gameDraw.animatedColor.lesbian = gameDraw.getRainbow(lesbian_useSecondSet ? lesbian_oredange : lesbian_white, lesbian_useSecondSet ? lesbian_white : lesbian_magenta, (lesbian_useSecondSet ? five_bars : five_bars - 3) / 2);
-        gameDraw.animatedColor.gay = gameDraw.hslToRgb(gay_transition, 0.90, 0.5);
+        gameDraw.animatedColor.gay = rainbowColor(gay_transition);
         let teamCount = gameDraw.teamColors.length / 2;
         gameDraw.animatedColor.rainbowTeams = Array.from({ length: teamCount }, (_, i) =>
-            gameDraw.hslToRgb((gay_transition + i / teamCount) % 1, 0.75, 0.5)
-        );
+               rainbowColor((gay_transition + i / teamCount) % 1)
+          );
         gameDraw.animatedColor.trans = gameDraw.mixColors(trans_white, 2000 > now % 4000 ? trans_blue : trans_pink, Math.max(Math.min(5 * Math.sin(now % 2000 / 2000 * Math.PI) - 2, 1), 0));
         gameDraw.animatedColor.trueTrans = [trans_blue, trans_pink, trans_white, trans_pink, trans_blue][five_bars];
         gameDraw.animatedColor.magenta = gameDraw.hslToRgb(
