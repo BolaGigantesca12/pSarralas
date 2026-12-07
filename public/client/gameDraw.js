@@ -197,7 +197,7 @@ var gameDraw = {
         lesbian_white = "#FFFFFF",
         lesbian_useSecondSet = five_bars < 2,
 
-        gay_transition = (now / 2000) % 1,
+        gay_transition = Math.floor((now / 2000) % 1 * 60) / 60,
 
         ratio = (Math.sin(now / 2000 * Math.PI)) / 2 + 0.5,
         light_purple = { h: 258 / 360, s: 1, l: 0.84 },
@@ -208,7 +208,7 @@ var gameDraw = {
         trans_white = "#FFFFFF";
 
         gameDraw.animatedColor.lesbian = gameDraw.getRainbow(lesbian_useSecondSet ? lesbian_oredange : lesbian_white, lesbian_useSecondSet ? lesbian_white : lesbian_magenta, (lesbian_useSecondSet ? five_bars : five_bars - 3) / 2);
-        gameDraw.animatedColor.gay = gameDraw.hslToRgb(gay_transition, 1, 0.5);
+        gameDraw.animatedColor.gay = gameDraw.hslToRgb(gay_transition, 0.90, 0.5);
         let teamCount = gameDraw.teamColors.length / 2;
         gameDraw.animatedColor.rainbowTeams = Array.from({ length: teamCount }, (_, i) =>
             gameDraw.hslToRgb((gay_transition + i / teamCount) % 1, 0.75, 0.5)
