@@ -208,7 +208,7 @@ var gameDraw = {
         trans_white = "#FFFFFF";
 
         gameDraw.animatedColor.lesbian = gameDraw.getRainbow(lesbian_useSecondSet ? lesbian_oredange : lesbian_white, lesbian_useSecondSet ? lesbian_white : lesbian_magenta, (lesbian_useSecondSet ? five_bars : five_bars - 3) / 2);
-        gameDraw.animatedColor.gay = gameDraw.hslToRgb(gay_transition, 0.15, 0.5);
+        gameDraw.animatedColor.gay = gameDraw.hslToRgb(gay_transition, 1, 0.5);
         let teamCount = gameDraw.teamColors.length / 2;
         gameDraw.animatedColor.rainbowTeams = Array.from({ length: teamCount }, (_, i) =>
             gameDraw.hslToRgb((gay_transition + i / teamCount) % 1, 0.75, 0.5)
