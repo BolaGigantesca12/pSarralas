@@ -12,14 +12,19 @@ const { Worker } = require("worker_threads");
 // Increase the stack trace limit for better debugging
 Error.stackTraceLimit = Infinity;
 
-// Load environment variables from .env using a custom dotenv loader
+// Load local .env values only when the environment has not already provided them.
+// This lets Render Dashboard variables take precedence over the repository's .env file.
 const dotenv = require("./lib/dotenv.js");
-const envContent = fs.readFileSync(path.join(__dirname, "./.env")).toString();
-const environment = dotenv(envContent);
+const envPath = path.join(__dirname, "./.env");
+if (fs.existsSync(envPath)) {
+    const envContent = fs.readFileSync(envPath, "utf8");
+    const environment = dotenv(envContent);
 
-// Set each environment variable in process.env
-for (const key in environment) {
-    process.env[key] = environment[key];
+    for (const key in environment) {
+        if (process.env[key] === undefined || process.env[key] === "") {
+            process.env[key] = environment[key];
+        }
+    }
 }
 
 // Load all necessary modules and files via the loader
@@ -56,6 +61,136 @@ const publicRoot = path.join(__dirname, "../public/"),
 let wsServer; // WebSocket server instance
 let server; // HTTP server instance
 
+// Render exposes one public port. Route each published game path to its
+// corresponding local worker port so all game servers can share that port.
+const renderRoutingEnabled = process.env.RENDER === "true" &&
+    Boolean(process.env.RENDER_EXTERNAL_HOSTNAME);
+
+function resolveRenderGameRoute(requestUrl) {
+    if (!renderRoutingEnabled) return null;
+
+    let parsedUrl;
+    try {
+        parsedUrl = new URL(requestUrl, "http://render.local");
+    } catch {
+        return null;
+    }
+
+    if (!parsedUrl.pathname.startsWith("/game/")) return null;
+
+    const match = /^\/game\/([^/]+)(\/.*)?$/.exec(parsedUrl.pathname);
+    if (!match) return { error: "Invalid game server path." };
+
+    let serverId;
+    try {
+        serverId = decodeURIComponent(match[1]);
+    } catch {
+        return { error: "Invalid game server ID." };
+    }
+
+    const target = Config.servers.find(item => String(item.id) === serverId);
+    if (!target) return { error: "Unknown game server." };
+    if (target.share_client_server) {
+        return { error: "Render path routing requires this game server to use its own worker port." };
+    }
+
+    return {
+        id: serverId,
+        port: target.port,
+        path: (match[2] || "/") + parsedUrl.search
+    };
+}
+
+function proxyHttpToGame(req, res, route) {
+    const headers = { ...req.headers, host: `127.0.0.1:${route.port}` };
+    delete headers.connection;
+    delete headers.upgrade;
+    delete headers["proxy-connection"];
+
+    const proxyRequest = http.request({
+        hostname: "127.0.0.1",
+        port: route.port,
+        method: req.method,
+        path: route.path,
+        headers
+    }, proxyResponse => {
+        res.writeHead(proxyResponse.statusCode || 502, proxyResponse.headers);
+        proxyResponse.pipe(res);
+    });
+
+    proxyRequest.on("error", error => {
+        console.error(`[RENDER PROXY] Game server #${route.id}: ${error.message}`);
+        if (!res.headersSent) {
+            res.writeHead(502, { "Content-Type": "text/plain; charset=utf-8" });
+        }
+        res.end("Game server is temporarily unavailable.");
+    });
+
+    req.pipe(proxyRequest);
+}
+
+function proxyWebSocketToGame(req, clientSocket, head, route) {
+    const headers = {
+        ...req.headers,
+        host: `127.0.0.1:${route.port}`,
+        connection: "Upgrade",
+        upgrade: "websocket"
+    };
+
+    const proxyRequest = http.request({
+        hostname: "127.0.0.1",
+        port: route.port,
+        method: "GET",
+        path: route.path,
+        headers
+    });
+
+    proxyRequest.on("upgrade", (proxyResponse, upstreamSocket, upstreamHead) => {
+        const responseLines = [
+            `HTTP/${proxyResponse.httpVersion} ${proxyResponse.statusCode} ${proxyResponse.statusMessage}\r\n`
+        ];
+
+        for (let i = 0; i < proxyResponse.rawHeaders.length; i += 2) {
+            responseLines.push(`${proxyResponse.rawHeaders[i]}: ${proxyResponse.rawHeaders[i + 1]}\r\n`);
+        }
+        responseLines.push("\r\n");
+        clientSocket.write(responseLines.join(""));
+
+        if (upstreamHead.length) clientSocket.write(upstreamHead);
+        if (head && head.length) upstreamSocket.write(head);
+
+        upstreamSocket.pipe(clientSocket);
+        clientSocket.pipe(upstreamSocket);
+
+        clientSocket.on("error", () => upstreamSocket.destroy());
+        upstreamSocket.on("error", () => clientSocket.destroy());
+        clientSocket.on("close", () => upstreamSocket.destroy());
+    });
+
+    proxyRequest.on("response", proxyResponse => {
+        const responseLines = [
+            `HTTP/${proxyResponse.httpVersion} ${proxyResponse.statusCode} ${proxyResponse.statusMessage}\r\n`
+        ];
+        for (let i = 0; i < proxyResponse.rawHeaders.length; i += 2) {
+            responseLines.push(`${proxyResponse.rawHeaders[i]}: ${proxyResponse.rawHeaders[i + 1]}\r\n`);
+        }
+        responseLines.push("\r\n");
+        if (!clientSocket.destroyed) {
+            clientSocket.write(responseLines.join(""));
+            proxyResponse.pipe(clientSocket);
+        }
+    });
+
+    proxyRequest.on("error", error => {
+        console.error(`[RENDER WS PROXY] Game server #${route.id}: ${error.message}`);
+        if (!clientSocket.destroyed) {
+            clientSocket.end("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n");
+        }
+    });
+
+    proxyRequest.end();
+}
+
 // Attempt to create a WebSocket server instance using the 'ws' package
 try {
     const WebSocketServer = require("ws").WebSocketServer;
@@ -76,6 +211,16 @@ if (process.env.API_KEY === "ChangeAPIKeyNow!") {
 
 // Create an HTTP server to handle both API and static file requests
 server = http.createServer((req, res) => {
+    const renderRoute = resolveRenderGameRoute(req.url);
+    if (renderRoute) {
+        if (renderRoute.error) {
+            res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+            res.end(renderRoute.error);
+            return;
+        }
+        return proxyHttpToGame(req, res, renderRoute);
+    }
+
     let query = {};
     let pathname = req.url.split("?")[0];
     // Decode percent-escapes (skin filenames contain spaces / non-ASCII).
@@ -337,7 +482,7 @@ global.onServerLoaded = () => {
 };
 
 // Start the HTTP Server & Load Game Servers
-server.listen(Config.port, () => {
+server.listen(Config.port, "0.0.0.0", () => {
     Config.servers.forEach(server => {
     // Load all of the servers.
         loadGameServer(
@@ -358,11 +503,20 @@ server.listen(Config.port, () => {
 
 // Upgrade HTTP connections to WebSocket connections if applicable
 server.on("upgrade", (req, socket, head) => {
+    const renderRoute = resolveRenderGameRoute(req.url);
+    if (renderRoute) {
+        if (renderRoute.error) {
+            socket.end("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
+            return;
+        }
+        return proxyWebSocketToGame(req, socket, head, renderRoute);
+    }
+
     wsServer.handleUpgrade(req, socket, head, (ws) => {
         if (global.launchedOnMainServer) {
             for (let i = 0; i < global.servers.length; i++) {
-                let server = global.servers[i];
-                if (server.gameManager) server.gameManager.socketManager.connect(ws, req);
+                let gameServer = global.servers[i];
+                if (gameServer.gameManager) gameServer.gameManager.socketManager.connect(ws, req);
             }
         } else {
             ws.close();
