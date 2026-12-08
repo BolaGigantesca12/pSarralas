@@ -143,7 +143,7 @@ module.exports = {
                 },
                 server_travel: [
                     {
-                        ip: getPublicHost(3001), // destination server host, don't add "https://" or any slashes to it
+                        ip: getPublicHost(3001, "la"), // destination server host, don't add "https://" or any slashes to it
                         portal_properties: {
                             spawn_chance: 3, // chance for a portal to spawn somewhere in the map each loop iteration (higher = lower chances, lower = higher chance)
                             color: "blue" // portal color
