@@ -92,7 +92,7 @@ server = http.createServer((req, res) => {
     }
 
     // Route public /game/:id requests to the matching local game worker.
-    const gameRoute = pathname.match(/^\\/game\\/([^/]+)(\\/.*)?$/);
+    const gameRoute = pathname.match(/^\/game\/([^/]+)(\/.*)?$/);
     if (gameRoute) {
         const gameId = gameRoute[1];
         const game = Config.servers.find(instance => instance.id === gameId);
@@ -399,12 +399,12 @@ server.on("upgrade", (req, socket, head) => {
     } catch {
         upgradePath = req.url.split("?")[0];
     }
-    const gameRoute = upgradePath.match(/^\\/game\\/([^/]+)(\\/.*)?$/);
+    const gameRoute = upgradePath.match(/^\/game\/([^/]+)(\/.*)?$/);
     if (gameRoute) {
         const gameId = gameRoute[1];
         const game = Config.servers.find(instance => instance.id === gameId);
         if (!game) {
-            socket.end("HTTP/1.1 404 Not Found\\r\\n\\r\\n");
+            socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
             return;
         }
 
@@ -418,21 +418,21 @@ server.on("upgrade", (req, socket, head) => {
         });
 
         proxyRequest.on("upgrade", (proxyResponse, proxySocket, proxyHead) => {
-            let response = `HTTP/1.1 ${proxyResponse.statusCode} ${proxyResponse.statusMessage}\\r\\n`;
+            let response = `HTTP/1.1 ${proxyResponse.statusCode} ${proxyResponse.statusMessage}\r\n`;
             for (const [name, value] of Object.entries(proxyResponse.headers)) {
-                response += `${name}: ${Array.isArray(value) ? value.join(", ") : value}\\r\\n`;
+                response += `${name}: ${Array.isArray(value) ? value.join(", ") : value}\r\n`;
             }
-            socket.write(response + "\\r\\n");
+            socket.write(response + "\r\n");
             if (proxyHead.length) socket.write(proxyHead);
             proxySocket.pipe(socket);
             socket.pipe(proxySocket);
         });
         proxyRequest.on("response", proxyResponse => {
-            socket.end(`HTTP/1.1 ${proxyResponse.statusCode} ${proxyResponse.statusMessage}\\r\\n\\r\\n`);
+            socket.end(`HTTP/1.1 ${proxyResponse.statusCode} ${proxyResponse.statusMessage}\r\n\r\n`);
         });
         proxyRequest.on("error", error => {
             console.error(`[WS PROXY] ${gameId}:`, error.message);
-            socket.end("HTTP/1.1 502 Bad Gateway\\r\\n\\r\\n");
+            socket.end("HTTP/1.1 502 Bad Gateway\r\n\r\n");
         });
         proxyRequest.end();
         return;
