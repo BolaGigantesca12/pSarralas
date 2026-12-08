@@ -187,6 +187,11 @@ class gameServer {
             res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
             res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
             const { pathname, searchParams } = new URL(req.url, "http://localhost");
+            if (req.method === "OPTIONS") {
+                res.writeHead(204);
+                res.end();
+                return;
+            }
             switch (pathname) {
                 case "/api/sendPlayer": {
                     if (searchParams.get("api_key") !== process.env.API_KEY) {
@@ -236,7 +241,16 @@ class gameServer {
                     res.end("Not found");
                 } break;
             }
-        }).listen(this.port);
+        });
+
+        // On Render, game workers are reachable only through the main service's
+        // path-based proxy. Keep their ports on loopback instead of exposing them.
+        if (process.env.RENDER === "true") {
+            this.httpServer.listen(this.port, "127.0.0.1");
+        } else {
+            this.httpServer.listen(this.port);
+        }
+
         // Reroute all the upgrade messages to our socket
         this.httpServer.on("upgrade", (req, socket, head) => {
             this.wsServer.handleUpgrade(req, socket, head, ws => {
