@@ -236,7 +236,7 @@ class gameServer {
                     res.end("Not found");
                 } break;
             }
-        }).listen(this.port);
+        }).listen(this.port, "127.0.0.1");
         // Reroute all the upgrade messages to our socket
         this.httpServer.on("upgrade", (req, socket, head) => {
             this.wsServer.handleUpgrade(req, socket, head, ws => {
