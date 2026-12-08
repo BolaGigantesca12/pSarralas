@@ -1,9 +1,10 @@
-const codespaceName = process.env.CODESPACE_NAME;
-const forwardingDomain = process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN;
+const renderHostname = process.env.RENDER_EXTERNAL_HOSTNAME;
 
-function getPublicHost(port) {
-    if (codespaceName && forwardingDomain) {
-        return `${codespaceName}-${port}.${forwardingDomain}`;
+function getPublicHost(port, serverId = null) {
+    if (renderHostname) {
+        return serverId
+            ? `${renderHostname}/game/${encodeURIComponent(serverId)}`
+            : renderHostname;
     }
 
     return `localhost:${port}`;
@@ -65,7 +66,7 @@ module.exports = {
     servers: [
         {
             share_client_server: false,
-            host: getPublicHost(3001),
+            host: getPublicHost(3001, "la"),
             port: 3001,
             id: "la",
 
@@ -100,7 +101,7 @@ module.exports = {
         },
         {
             share_client_server: false,
-            host: getPublicHost(3002),
+            host: getPublicHost(3002, "lb"),
             port: 3002,
             id: "lb",
 
@@ -120,7 +121,7 @@ module.exports = {
         },
         {
             share_client_server: false,
-            host: getPublicHost(3003),
+            host: 	getPublicHost(3003, "lc"),
             port: 3003,
             id: "lc",
 
@@ -153,7 +154,7 @@ module.exports = {
         },
         {
             share_client_server: false,
-            host: getPublicHost(3004),
+            host: 	getPublicHost(3004, "ld"),
             port: 3004,
             id: "ld",
 
@@ -174,7 +175,7 @@ module.exports = {
         },
         {
             share_client_server: false,
-            host: getPublicHost(3101),
+            host: getPublicHost(3101, "lpa"),
             port: 3101,
             id: "lpa",
 
