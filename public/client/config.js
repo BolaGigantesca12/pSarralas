@@ -1,6 +1,6 @@
 import { global } from "./global.js";
 import { translateServerMessage } from "./keybinds.js";
-export const API_BASE = "https://backpsarralas.bonto.page";
+export const API_BASE = "https://psarralas.onrender.com";
 const config = {
     graphical: {
         borderChunk: 6,
