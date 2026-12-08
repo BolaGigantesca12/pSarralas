@@ -19,7 +19,8 @@ const environment = dotenv(envContent);
 
 // Set each environment variable in process.env
 for (const key in environment) {
-    process.env[key] = environment[key];
+    // Keep environment variables supplied by the hosting platform.
+    if (process.env[key] === undefined) process.env[key] = environment[key];
 }
 
 // Load all necessary modules and files via the loader
@@ -89,6 +90,39 @@ server = http.createServer((req, res) => {
             query[key] = value;
         }); 
     }
+
+    // Route public /game/:id requests to the matching local game worker.
+    const gameRoute = pathname.match(/^\\/game\\/([^/]+)(\\/.*)?$/);
+    if (gameRoute) {
+        const gameId = gameRoute[1];
+        const game = Config.servers.find(instance => instance.id === gameId);
+        if (!game) {
+            res.writeHead(404);
+            res.end("Game server not found");
+            return;
+        }
+
+        const targetPath = (gameRoute[2] || "/") + (req.url.includes("?") ? `?${req.url.split("?").slice(1).join("?")}` : "");
+        const proxyRequest = http.request({
+            hostname: "127.0.0.1",
+            port: game.port,
+            path: targetPath,
+            method: req.method,
+            headers: { ...req.headers, host: `127.0.0.1:${game.port}` }
+        }, proxyResponse => {
+            res.writeHead(proxyResponse.statusCode || 502, proxyResponse.headers);
+            proxyResponse.pipe(res);
+        });
+
+        proxyRequest.on("error", error => {
+            console.error(`[PROXY] ${gameId}:`, error.message);
+            if (!res.headersSent) res.writeHead(502);
+            res.end("Game server unavailable");
+        });
+        req.pipe(proxyRequest);
+        return;
+    }
+
     let readString = ""; // Response content for API endpoints
     let ok = true; // Flag to indicate whether we use default API response
     let serversIP = [];
@@ -358,6 +392,52 @@ server.listen(Config.port, () => {
 
 // Upgrade HTTP connections to WebSocket connections if applicable
 server.on("upgrade", (req, socket, head) => {
+    // Forward WebSocket upgrades for /game/:id to the matching local worker.
+    let upgradePath;
+    try {
+        upgradePath = decodeURIComponent(req.url.split("?")[0]);
+    } catch {
+        upgradePath = req.url.split("?")[0];
+    }
+    const gameRoute = upgradePath.match(/^\\/game\\/([^/]+)(\\/.*)?$/);
+    if (gameRoute) {
+        const gameId = gameRoute[1];
+        const game = Config.servers.find(instance => instance.id === gameId);
+        if (!game) {
+            socket.end("HTTP/1.1 404 Not Found\\r\\n\\r\\n");
+            return;
+        }
+
+        const targetPath = (gameRoute[2] || "/") + (req.url.includes("?") ? `?${req.url.split("?").slice(1).join("?")}` : "");
+        const proxyRequest = http.request({
+            hostname: "127.0.0.1",
+            port: game.port,
+            path: targetPath,
+            method: "GET",
+            headers: { ...req.headers, host: `127.0.0.1:${game.port}` }
+        });
+
+        proxyRequest.on("upgrade", (proxyResponse, proxySocket, proxyHead) => {
+            let response = `HTTP/1.1 ${proxyResponse.statusCode} ${proxyResponse.statusMessage}\\r\\n`;
+            for (const [name, value] of Object.entries(proxyResponse.headers)) {
+                response += `${name}: ${Array.isArray(value) ? value.join(", ") : value}\\r\\n`;
+            }
+            socket.write(response + "\\r\\n");
+            if (proxyHead.length) socket.write(proxyHead);
+            proxySocket.pipe(socket);
+            socket.pipe(proxySocket);
+        });
+        proxyRequest.on("response", proxyResponse => {
+            socket.end(`HTTP/1.1 ${proxyResponse.statusCode} ${proxyResponse.statusMessage}\\r\\n\\r\\n`);
+        });
+        proxyRequest.on("error", error => {
+            console.error(`[WS PROXY] ${gameId}:`, error.message);
+            socket.end("HTTP/1.1 502 Bad Gateway\\r\\n\\r\\n");
+        });
+        proxyRequest.end();
+        return;
+    }
+
     wsServer.handleUpgrade(req, socket, head, (ws) => {
         if (global.launchedOnMainServer) {
             for (let i = 0; i < global.servers.length; i++) {
